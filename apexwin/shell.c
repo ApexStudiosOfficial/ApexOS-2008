@@ -3378,8 +3378,8 @@ static VOID ReloadDesktop(VOID)
     memset(Desk, 0, sizeof(DESK_ITEM) * 5);
     if (ShSettings.DeskIcons & DESKICON_COMPUTER) {
         Desk[DeskCount].Kind = DK_COMPUTER;
-        wcscpy(Desk[DeskCount].Name, L"My Computer");
-        strcpy(Desk[DeskCount++].Utf8, "My Computer");
+        wcscpy(Desk[DeskCount].Name, L"Computer");
+        strcpy(Desk[DeskCount++].Utf8, "Computer");
     }
     WCHAR home[260];
     if ((ShSettings.DeskIcons & DESKICON_USER) && ShGetUserFolder(NULL, home, ARRAYSIZE(home), FALSE)) {
@@ -3616,7 +3616,7 @@ static VOID DesktopCommand(int Cmd)
     PCWSTR sel[FO_MAX_ITEMS];
     ULONG nsel = DeskSelectedPaths(selBuf, sel, FO_MAX_ITEMS);
     switch (Cmd) {
-    case DESK_PERSONALIZE: DisplayOpenAt(0); break;          /* Apex99: Properties, Apex97's Display Properties */
+    case DESK_PERSONALIZE: ShOpenWindow(&VistaPerWindow); ShBringToFront(&VistaPerWindow); break;   /* ApexOS 2008: Vista's Personalization */
     case DESK_GADGET: case DESK_GADGET + 1: case DESK_GADGET + 2: case DESK_GADGET + 3: ShGadgetToggle(Cmd - DESK_GADGET); break;
     case DESK_SOUNDS: ShOpenWindow(&SoundsWindow); break;
     case DESK_REFRESH: ReloadDesktop(); ShInvalidate(MakeRect(0, 0, W, H)); break;
@@ -3751,7 +3751,7 @@ static VOID DesktopContextMenu(int Icon, LONG x, LONG y)
     view[4] = (SH_MENU_ITEM){ "Auto arrange icons", DESK_AUTOARRANGE, FALSE, ShSettings.DeskAutoArrange };
     view[5] = (SH_MENU_ITEM){ "Show desktop icons", DESK_SHOWICONS, FALSE, !ShSettings.DeskHideIcons };
     view[6] = (SH_MENU_ITEM){ NULL, 0 };                  /* which icons (Milestone 32) */
-    static const PCSTR deskIcons[4] = { "My Computer", "My Documents", "File Explorer", "Garbage Bin" };
+    static const PCSTR deskIcons[4] = { "Computer", "Documents", "File Explorer", "Garbage Bin" };
     for (int k = 0; k < 4; k++) view[7 + k] = (SH_MENU_ITEM){ deskIcons[k], DESK_DESKICON + k, FALSE, (ShSettings.DeskIcons >> k) & 1 };
     static const PCSTR sorts[] = { "Name", "Size", "Item type", "Date modified" };
     for (ULONG i = 0; i < 4; i++)
@@ -3774,7 +3774,7 @@ static VOID DesktopContextMenu(int Icon, LONG x, LONG y)
         for (int g = 0; g < 4; g++) gad[g] = (SH_MENU_ITEM){ ShGadgetNames[g], DESK_GADGET + g, FALSE, (ShGadgetsShown >> g) & 1 };
         m[n++] = (SH_MENU_ITEM){ "Gadgets", 0, .Sub = gad, .SubCount = 4 };
     }
-    m[n++] = (SH_MENU_ITEM){ "Properties", DESK_PERSONALIZE };
+    m[n++] = (SH_MENU_ITEM){ "Personalize", DESK_PERSONALIZE };
     DeskSelectOnly(-1);
     DesktopFocused = TRUE;
     InvalidateDesktop();
@@ -5600,6 +5600,7 @@ VOID DesktopThread(PVOID Context)
     SearchCompInitialize();                      /* ApexOS 2008: the Search Companion */
     FastWizInitialize();                         /* ApexOS 2008: the Files and Settings Transfer Wizard */
     CdWizInitialize();                           /* ApexOS 2008: CD writing */
+    VistaPerInitialize();                        /* ApexOS 2008: Personalization */
     MailInitialize();                            /* Apex99: Apex Mail */
     HardwareInitialize();
     FontViewInitialize();

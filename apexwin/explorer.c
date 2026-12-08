@@ -22,14 +22,19 @@
 #define MAX_ENTRIES     512
 /* Apex99: Windows 2000's Explorer - a menu bar, the Standard Buttons, the Address bar; the Web View
    panel on the left (or the Folders bar), the files on the right, a status bar of sunken panes */
-#define MENU_H          21
+/* ApexOS 2008: Vista's Explorer - the Back and Forward orbs, the breadcrumb address bar and the search box;
+   the command bar (Organize, Views and what fits the selection); Favorite Links on the left; the Details
+   pane along the bottom. No menu bar. */
+#define MENU_H          21              /* (where the old menus pop up from) */
 #define TB_H            38
 #define ADDR_H          27
-#define CMD_H           (MENU_H + TB_H + ADDR_H)
+#define NAVBAR_H        40
+#define CMDBAR_H        30
+#define CMD_H           (NAVBAR_H + CMDBAR_H)
 #define NAV_W           190
 #define WV_W            224
 #define DETAILS_H       0
-#define STATUS_H        22
+#define STATUS_H        64              /* the Details pane */
 #define ROW_H           22
 #define HDR_H           22
 #define CELL_W          96
@@ -40,12 +45,14 @@ enum {
     EL_BACK = EL_FIRST, EL_UP, EL_NEWFOLDER, EL_NEWFILE, EL_RENAME, EL_DELETE, EL_VIEW, EL_EXTRACTALL,
     EL_FWD, EL_FOLDERS, EL_CUT, EL_COPY, EL_PASTE, EL_GO, EL_ADDRESS, EL_SHOWFILES, EL_FOLDERSX,
     EL_MENU,                    /* + the menu bar's title (File, Edit, View, Favorites, Tools, Help) */
+    EL_SEARCHBOX = EL_MENU + 6, EL_ORGANIZE, EL_VIEWS, EL_CTX,      /* ApexOS 2008: + 0..2, the command bar's own buttons */
     EL_CONTENT = 40,
     EL_NAV = 50,                /* + nav item */
     EL_UFOLDER = 80,            /* + user folder tile on Computer */
     EL_TILE = 90,               /* + drive index */
     EL_INIT = 120,              /* + uninitialized disk index */
-    EL_TASK = 170,              /* + ApexOS 2008's task pane link */
+    EL_TASK = 170,              /* + ApexOS 2003's task pane link */
+    EL_CRUMB = 185,             /* + the breadcrumb's part (ApexOS 2008) */
     EL_ITEM = 200,              /* + entry index */
 };
 enum { VIEW_ICONS, VIEW_DETAILS, VIEW_THUMBS, VIEW_FILMSTRIP };   /* ApexOS 2008: Thumbnails and Filmstrip, like XP */
@@ -126,6 +133,9 @@ typedef struct _EXPLORER {
     BOOLEAN InZip;
     WCHAR ZipFile[260];
     CHAR ZipInner[260];                     /* "sub/" ("" at the top) */
+    /* ApexOS 2008: the search box (it narrows the folder to the names with what's typed) */
+    SH_EDIT Find;
+    BOOLEAN FindFocus;
 } EXPLORER;
 static EXPLORER Explorers[MAX_EXPLORERS];
 static SHWINDOW MoreWindows[MAX_EXPLORERS - 1];
@@ -374,7 +384,7 @@ static VOID LoadPreview(VOID)
 /* the window's title: the folder's name, like Windows */
 static VOID UpdateTitle(VOID)
 {
-    if (!Ex->CurPath[0]) strcpy(Ex->TitleBuf, "My Computer");
+    if (!Ex->CurPath[0]) strcpy(Ex->TitleBuf, "Computer");
     else if (ShFullPathTitle) ShUtf16ToUtf8(Ex->TitleBuf, sizeof(Ex->TitleBuf), Ex->CurPath, (ULONG)wcslen(Ex->CurPath));   /* Folder Options */
     else {
         int uf = UserFolderOf(Ex->CurPath);
@@ -509,6 +519,11 @@ static VOID Reload(VOID)
                        system, or the boot folders at a drive's root): not listed, as in Windows 2000 */
                     BOOLEAN prot = IsProtected(e), hid = (e->Attr & FILE_ATTRIBUTE_HIDDEN) != 0;
                     if ((prot && !ShShowSuperHidden) || (hid && !prot && !ShShowHiddenFiles)) { Ex->Count--; Ex->HiddenCount++; }
+                    else if (Ex->Find.Len) {                       /* ApexOS 2008: the search box narrows the list */
+                        BOOLEAN hit = FALSE;
+                        for (PCSTR q = e->Utf8; *q && !hit; q++) if (!_strnicmp(q, Ex->Find.Text, Ex->Find.Len)) hit = TRUE;
+                        if (!hit) Ex->Count--;
+                    }
                     if (!d->NextEntryOffset) break;
                     d = (PFILE_DIRECTORY_INFORMATION)((PUCHAR)d + d->NextEntryOffset);
                 }
@@ -883,8 +898,8 @@ static VOID InitDiskThread(PVOID Ctx)
 /* ------------------------------------------------------------ layout */
 static RECT CmdRect(RECT c) { return MakeRect(c.left, c.top, c.right - c.left, CMD_H); }
 /* the left: the Folders bar when it's on, else the Web View panel (when the window is wide enough) */
-static LONG LeftW(RECT c) { return Ex->Folders ? NAV_W : c.right - c.left >= 560 ? WV_W : 0; }
-static BOOLEAN WebView(RECT c) { return !Ex->Folders && LeftW(c) > 0; }
+static LONG LeftW(RECT c) { return c.right - c.left >= 520 ? NAV_W : 0; }      /* ApexOS 2008: the navigation pane */
+static BOOLEAN WebView(RECT c) { UNREFERENCED_PARAMETER(c); return FALSE; }
 static RECT NavRect(RECT c) { return (RECT){ c.left, c.top + CMD_H, c.left + LeftW(c), c.bottom - STATUS_H }; }
 static RECT ContentRect(RECT c) { LONG l = LeftW(c); return (RECT){ c.left + l + (l ? 4 : 0), c.top + CMD_H, c.right, c.bottom - STATUS_H }; }
 static RECT DetailsRect(RECT c) { return (RECT){ c.left, c.bottom - STATUS_H, c.right, c.bottom - STATUS_H }; }
@@ -915,9 +930,16 @@ static RECT CmdButton(RECT c, int Id)
     return MakeRect(0, 0, 0, 0);                    /* (New Folder, New File, Rename: in the File menu) */
 }
 
-static RECT AddrBarRect(RECT c) { return MakeRect(c.left, c.top + MENU_H + TB_H, c.right - c.left, ADDR_H); }
-static RECT AddressRect(RECT c) { RECT a = AddrBarRect(c); return (RECT){ a.left + 60, a.top + 3, a.right - 52, a.bottom - 3 }; }
-static RECT GoRect(RECT c) { RECT a = AddrBarRect(c); return (RECT){ a.right - 48, a.top + 3, a.right - 4, a.bottom - 3 }; }
+static RECT AddrBarRect(RECT c) { return MakeRect(c.left, c.top, c.right - c.left, NAVBAR_H); }
+static RECT BackOrbRect(RECT c) { return MakeRect(c.left + 6, c.top + 6, 28, 28); }
+static RECT FwdOrbRect(RECT c) { return MakeRect(c.left + 36, c.top + 8, 24, 24); }
+static LONG SearchW(RECT c) { return MIN(220L, MAX(120L, (c.right - c.left) / 4)); }
+static RECT SearchBoxRect(RECT c) { return MakeRect(c.right - 8 - SearchW(c), c.top + 8, SearchW(c), 24); }
+static RECT AddressRect(RECT c) { RECT sb = SearchBoxRect(c); return (RECT){ c.left + 70, c.top + 8, sb.left - 8 - 26, c.top + 32 }; }
+static RECT GoRect(RECT c) { RECT a = AddressRect(c); return (RECT){ a.right, a.top, a.right + 26, a.bottom }; }
+static RECT CmdBarRect(RECT c) { return MakeRect(c.left, c.top + NAVBAR_H, c.right - c.left, CMDBAR_H); }
+static RECT OrganizeRect(RECT c) { RECT b = CmdBarRect(c); return MakeRect(b.left + 6, b.top + 3, 86, 24); }
+static RECT ViewsRect(RECT c) { RECT o = OrganizeRect(c); return MakeRect(o.right + 4, o.top, 70, 24); }
 
 /* the Folders bar: the user's folders, then Computer and its drives */
 static ULONG NavCount(VOID) { return (UserOk ? UF_COUNT : 0) + 1 + DriveCount; }
@@ -928,8 +950,8 @@ static RECT NavItemRect(RECT c, ULONG i)
 {
     RECT n = NavRect(c);
     LONG y = n.top + 28;
-    if (UserOk && i >= UF_COUNT) y += 6;
-    return MakeRect(n.left + 4, y + (LONG)i * 20, NAV_W - 8, 19);
+    if (UserOk && i >= UF_COUNT) y += 10;
+    return MakeRect(n.left + 6, y + (LONG)i * 22, NAV_W - 14, 21);
 }
 static RECT FoldersCloseRect(RECT c) { RECT n = NavRect(c); return MakeRect(n.right - 20, n.top + 4, 16, 14); }
 
@@ -1141,103 +1163,198 @@ static BOOLEAN ToolEnabled(int Id)
     }
 }
 
+/* ------------------------------------------------------------ ApexOS 2008: Vista's chrome */
+/* the breadcrumb's parts: Computer, the drive, each folder down to here */
+#define MAX_CRUMBS 14
+static int Crumbs(CHAR Names[MAX_CRUMBS][64], WCHAR Paths[MAX_CRUMBS][260])
+{
+    int n = 0;
+    strcpy(Names[n], "Computer");
+    Paths[n++][0] = 0;
+    if (!Ex->CurPath[0]) return n;
+    WCHAR acc[260];
+    acc[0] = Ex->CurPath[0]; acc[1] = ':'; acc[2] = '\\'; acc[3] = 0;
+    DRIVE *d = FindDrive(Ex->CurPath[0]);
+    if (d) DriveName(d, Names[n], 64); else _snprintf(Names[n], 64, "%c:", (CHAR)Ex->CurPath[0]);
+    wcscpy(Paths[n++], acc);
+    PCWSTR p = Ex->CurPath + 3;
+    while (*p && n < MAX_CRUMBS) {
+        PCWSTR e = p;
+        while (*e && *e != '\\') e++;
+        WCHAR part[128];
+        ULONG k = (ULONG)MIN((SIZE_T)(e - p), (SIZE_T)127);
+        memcpy(part, p, k * 2);
+        part[k] = 0;
+        if (acc[3]) wcscat(acc, L"\\");
+        if (wcslen(acc) + wcslen(part) < 259) wcscat(acc, part);
+        ShUtf16ToUtf8(Names[n], 64, part, k);
+        wcscpy(Paths[n++], acc);
+        p = *e ? e + 1 : e;
+    }
+    return n;
+}
+/* where each part sits; the first ones drop off (shown as «) when there isn't room */
+static int CrumbLayout(RECT c, RECT *Out, int *First)
+{
+    static CHAR names[MAX_CRUMBS][64];
+    static WCHAR paths[MAX_CRUMBS][260];
+    int n = Crumbs(names, paths);
+    RECT a = AddressRect(c);
+    LONG avail = a.right - a.left - 30, need = 0;
+    int f = 0;
+    for (int i = 0; i < n; i++) need += FontMeasure(Apxw.FontUi, names[i]) + 22;
+    while (f < n - 1 && need > avail) { need -= FontMeasure(Apxw.FontUi, names[f]) + 22; f++; }
+    LONG x = a.left + 24 + (f ? 14 : 0);
+    for (int i = 0; i < n; i++) {
+        if (i < f) { Out[i] = MakeRect(0, 0, 0, 0); continue; }
+        LONG w = FontMeasure(Apxw.FontUi, names[i]) + 10;
+        Out[i] = MakeRect(x, a.top + 2, w, a.bottom - a.top - 4);
+        x += w + 12;
+    }
+    *First = f;
+    return n;
+}
+static VOID CrumbName(int i, PCHAR Out, ULONG Size) { static CHAR names[MAX_CRUMBS][64]; static WCHAR paths[MAX_CRUMBS][260]; int n = Crumbs(names, paths); strncpy(Out, i < n ? names[i] : "", Size - 1); Out[Size - 1] = 0; }
+static VOID CrumbPath(int i, PWCHAR Out) { static CHAR names[MAX_CRUMBS][64]; static WCHAR paths[MAX_CRUMBS][260]; int n = Crumbs(names, paths); wcscpy(Out, i < n ? paths[i] : L""); }
+
+/* the command bar's own buttons, which change with what's selected (Vista's) */
+enum { CX_OPEN = 1, CX_BURN, CX_EXTRACT, CX_SYSPROPS, CX_CPANEL, CX_SLIDESHOW, CX_NEWFOLDER };
+static int CtxButtons(PCSTR *Names, int *Cmds)
+{
+    int n = 0;
+    if (!Ex->CurPath[0]) {
+        Names[n] = "System properties"; Cmds[n++] = CX_SYSPROPS;
+        Names[n] = "Open Control Panel"; Cmds[n++] = CX_CPANEL;
+        return n;
+    }
+    ULONG sel = SelCount();
+    if (Ex->InZip) { Names[n] = "Extract all files"; Cmds[n++] = CX_EXTRACT; return n; }
+    if (sel == 1 && Ex->Selected >= 0) {
+        ENTRY *e = &Ex->Entries[Ex->Selected];
+        Names[n] = IsDir(e) ? "Explore" : ShIsPictureFileName(e->Name) ? "Preview" : "Open"; Cmds[n++] = CX_OPEN;
+    }
+    if (Ex->View == VIEW_THUMBS || Ex->View == VIEW_FILMSTRIP) { Names[n] = "Slide Show"; Cmds[n++] = CX_SLIDESHOW; }
+    if (sel) { Names[n] = "Burn"; Cmds[n++] = CX_BURN; }
+    else if (n < 3) { Names[n] = "New Folder"; Cmds[n++] = CX_NEWFOLDER; }
+    return n;
+}
+static RECT CtxRect(RECT c, int i)
+{
+    PCSTR names[3]; int cmds[3];
+    int n = CtxButtons(names, cmds);
+    RECT v = ViewsRect(c);
+    LONG x = v.right + 4;
+    for (int k = 0; k < n && k < i; k++) x += FontMeasure(Apxw.FontUi, names[k]) + 22;
+    return i < n ? MakeRect(x, v.top, FontMeasure(Apxw.FontUi, names[i]) + 18, v.bottom - v.top) : MakeRect(0, 0, 0, 0);
+}
+
+/* a round, glossy Back or Forward orb */
+static VOID NavOrb(PSURFACE s, RECT r, BOOLEAN Right, BOOLEAN En, BOOLEAN Hot)
+{
+    ULONG top = En ? (Hot ? RGB(120, 190, 255) : RGB(70, 150, 235)) : RGB(170, 180, 192);
+    ULONG bot = En ? (Hot ? RGB(30, 100, 200) : RGB(20, 80, 170)) : RGB(130, 140, 152);
+    LONG d = r.right - r.left;
+    GdiRoundRect(s, r, d / 2, top, bot);
+    GdiRoundRect(s, MakeRect(r.left + 3, r.top + 2, d - 6, d / 2 - 1), d / 3, ARGB(110, 255, 255, 255), ARGB(20, 255, 255, 255));
+    GdiRoundFrame(s, r, d / 2, ARGB(200, 20, 40, 80));
+    LONG cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+    for (LONG i = 0; i < 6; i++) {                     /* the arrow: a head and a shaft */
+        LONG x = Right ? cx + 1 - i : cx - 1 + i;
+        GdiFillRect(s, MakeRect(Right ? x : x - 0, cy - i, 1, 2 * i + 1), RGB(255, 255, 255));
+    }
+    GdiFillRect(s, Right ? MakeRect(cx - 6, cy - 2, 7, 5) : MakeRect(cx, cy - 2, 7, 5), RGB(255, 255, 255));
+}
+
+static VOID CmdButton2(PSURFACE s, RECT r, PCSTR Text, BOOLEAN Hot, BOOLEAN Down, BOOLEAN Arrow)
+{
+    BOOLEAN dark = !ShThemes[ShSettings.Theme].Basic && ShStyle == STYLE_AERO;
+    ULONG ink = dark ? RGB(255, 255, 255) : RGB(30, 40, 60);
+    if (Hot || Down) {
+        GdiRoundRect(s, r, 3, dark ? ARGB(Down ? 90 : 60, 255, 255, 255) : RGB(250, 252, 255), dark ? ARGB(Down ? 50 : 20, 255, 255, 255) : RGB(214, 228, 246));
+        GdiRoundFrame(s, r, 3, dark ? ARGB(140, 255, 255, 255) : RGB(140, 170, 210));
+    }
+    FontDraw(s, Apxw.FontUi, r.left + 9, r.top + 17, Text, ink);
+    if (Arrow) { LONG ax = r.right - 14, ay = r.top + 11; for (LONG i = 0; i < 4; i++) GdiFillRect(s, MakeRect(ax + i, ay + i, 7 - 2 * i, 1), ink); }
+}
+
 static VOID PaintCmdBar(PSHWINDOW w, PSURFACE s, RECT c)
 {
-    RECT cb = CmdRect(c);
-    GdiFillRect(s, cb, FACE);
-    /* the menu bar, and the logo at its right end */
-    for (int i = 0; i < 6; i++) {
-        RECT m = MenuRect(c, i);
-        if (w->Pressed == EL_MENU + i) Edge(s, m, SHADOW, RGB(255, 255, 255));
-        else if (w->Hot == EL_MENU + i) Edge(s, m, RGB(255, 255, 255), SHADOW);
-        FontDraw(s, Apxw.FontUi, m.left + 7, m.top + 14, MenuNames[i], RGB(0, 0, 0));
-        GdiFillRect(s, MakeRect(m.left + 7, m.top + 16, FontMeasure(Apxw.FontUi, (CHAR[]){ MenuNames[i][0], 0 }), 1), RGB(0, 0, 0));
-    }
-    RECT lg = MakeRect(c.right - 40, c.top, 40, MENU_H + TB_H);
-    if (ShStyle != STYLE_LUNA) GdiFillRect(s, lg, RGB(0, 0, 0));      /* (ApexOS 2008: the logo on its own, no box) */
-    if (Apxw.Logo) GdiDrawImageScaled(s, Apxw.Logo, MakeRect(lg.left + 4, lg.top + (lg.bottom - lg.top - 32) / 2, 32, 32), 255);
-    EtchedH(s, c.left, c.top + MENU_H - 1, c.right - c.left - 40);
-    /* the Standard Buttons: flat, raised under the pointer, sunken when pressed */
-    for (ULONG i = 0; i < ARRAYSIZE(Tools); i++) {
-        int id = Tools[i].Id;
-        if (id == EL_EXTRACTALL && !Ex->InZip) continue;
-        RECT r = CmdButton(c, id);
-        if (!id) {
-            LONG x = c.left + 5;
-            for (ULONG k = 0; k < i; k++) x += Tools[k].W;
-            EtchedV(s, x + 3, c.top + MENU_H + 5, TB_H - 10);
-            continue;
-        }
-        BOOLEAN en = ToolEnabled(id), down = (id == EL_FOLDERS && Ex->Folders) || (en && w->Pressed == id);
-        if (ShStyle == STYLE_LUNA && (down || (en && w->Hot == id))) {      /* XP: a soft rounded frame, no 3D edges */
-            GdiRoundRect(s, r, 3, down ? RGB(225, 222, 208) : RGB(250, 250, 246), down ? RGB(236, 233, 216) : RGB(236, 233, 220));
-            GdiRoundFrame(s, r, 3, RGB(170, 166, 150));
-        } else if (down) {
-            Edge(s, r, SHADOW, RGB(255, 255, 255));
-            if (id == EL_FOLDERS && Ex->Folders && w->Pressed != id) for (LONG y = r.top + 1; y < r.bottom - 1; y++)
-                for (LONG x = r.left + 1 + (y & 1); x < r.right - 1; x += 2) GdiFillRect(s, MakeRect(x, y, 1, 1), RGB(255, 255, 255));   /* a checked button's dither */
-        } else if (en && w->Hot == id) Edge(s, r, RGB(255, 255, 255), SHADOW);
-        LONG o = down ? 1 : 0, gx = Tools[i].Label ? r.left + 6 : r.left + (r.right - r.left - 16) / 2 - (id == EL_VIEW ? 5 : 0);
-        ToolGlyph(s, id, gx + o, r.top + (r.bottom - r.top - 16) / 2 + o, en);
-        if (Tools[i].Label) {
-            if (en) FontDraw(s, Apxw.FontUi, gx + 22 + o, r.top + 20 + o, Tools[i].Label, RGB(0, 0, 0));
-            else { FontDraw(s, Apxw.FontUi, gx + 23, r.top + 21, Tools[i].Label, RGB(255, 255, 255)); FontDraw(s, Apxw.FontUi, gx + 22, r.top + 20, Tools[i].Label, SHADOW); }
-        }
-        if (id == EL_BACK || id == EL_VIEW) {             /* the little drop-down arrow */
-            LONG ax = r.right - 9 + o, ay = r.top + 14 + o;
-            ULONG ac = en ? RGB(0, 0, 0) : SHADOW;
-            GdiFillRect(s, MakeRect(ax, ay, 5, 1), ac); GdiFillRect(s, MakeRect(ax + 1, ay + 1, 3, 1), ac); GdiFillRect(s, MakeRect(ax + 2, ay + 2, 1, 1), ac);
-        }
-    }
-    EtchedH(s, c.left, c.top + MENU_H + TB_H - 2, c.right - c.left);
-    /* the Address bar: "Address", the box with the folder's icon and path, the drop-down arrow, Go */
-    RECT ab = AddrBarRect(c);
-    FontDraw(s, Apxw.FontUi, ab.left + 8, ab.top + 18, "Address", SHADOW);
-    GdiFillRect(s, MakeRect(ab.left + 8, ab.top + 20, FontMeasure(Apxw.FontUi, "A"), 1), SHADOW);
+    BOOLEAN basic = ShThemes[ShSettings.Theme].Basic || ShStyle != STYLE_AERO;
+    /* the navigation bar: glass-dark with Aero, a light band with Basic */
+    RECT nb = AddrBarRect(c);
+    if (basic) GdiGradientRect(s, nb, RGB(236, 242, 250), RGB(210, 222, 238));
+    else GdiGradientRect(s, nb, ShMix(ShColors.GlassActive | 0xFF000000, RGB(255, 255, 255), 40), ShMix(ShColors.GlassActive | 0xFF000000, RGB(0, 0, 0), 40));
+    NavOrb(s, BackOrbRect(c), FALSE, Ex->HistoryCount > 0, w->Hot == EL_BACK);
+    NavOrb(s, FwdOrbRect(c), TRUE, Ex->FwdCount > 0, w->Hot == EL_FWD);
+    /* the breadcrumb */
     RECT a = AddressRect(c);
     GdiFillRect(s, a, RGB(255, 255, 255));
-    Sunken2(s, a);
+    GdiRoundFrame(s, a, 2, basic ? RGB(140, 160, 190) : RGB(60, 70, 90));
     int uf = Ex->CurPath[0] ? UserFolderOf(Ex->CurPath) : -1;
     PAPXIMAGE ic = uf >= 0 ? ShUserFolderIcon((ULONG)uf, FALSE) : Ex->CurPath[0] ? (!Ex->CurPath[3] && FindDrive(Ex->CurPath[0]) ? DriveIcon(FindDrive(Ex->CurPath[0]), FALSE) : ShIcons.Folder16) : ShIcons.Pc16;
     if (ic) GdiDrawImage(s, ic, a.left + 4, a.top + (a.bottom - a.top - 16) / 2, 255);
-    RECT dd = MakeRect(a.right - 18, a.top + 2, 16, a.bottom - a.top - 4);
-    ShDrawButton(s, dd, "", FALSE, FALSE);
-    GdiFillRect(s, MakeRect(dd.left + 5, dd.top + 7, 7, 1), RGB(0, 0, 0)); GdiFillRect(s, MakeRect(dd.left + 6, dd.top + 8, 5, 1), RGB(0, 0, 0));
-    GdiFillRect(s, MakeRect(dd.left + 7, dd.top + 9, 3, 1), RGB(0, 0, 0)); GdiFillRect(s, MakeRect(dd.left + 8, dd.top + 10, 1, 1), RGB(0, 0, 0));
-    RECT tr = (RECT){ a.left + 24, a.top + 2, dd.left - 2, a.bottom - 2 };
-    if (Ex->AddrEditing) ShEditPaintBare(s, tr, &Ex->Addr, ShIsActive(w), TRUE);
-    else {
-        CHAR b[300];
-        if (!Ex->CurPath[0]) strcpy(b, "My Computer");
-        else ShUtf16ToUtf8(b, sizeof(b), Ex->CurPath, (ULONG)wcslen(Ex->CurPath));
-        RECT clip = s->Clip, ac;
-        IntersectRect(&ac, &clip, &tr);
+    RECT clip = s->Clip, ac;
+    if (Ex->AddrEditing) ShEditPaintBare(s, (RECT){ a.left + 24, a.top + 2, a.right - 4, a.bottom - 2 }, &Ex->Addr, ShIsActive(w), TRUE);
+    else if (IntersectRect(&ac, &clip, &a)) {
         GdiSetClip(s, &ac);
-        LONG tw = FontMeasure(Apxw.FontUi, b), avail = tr.right - tr.left - 4;
-        FontDraw(s, Apxw.FontUi, tw > avail ? tr.right - 4 - tw : tr.left + 2, a.top + 16, b, RGB(0, 0, 0));
+        RECT cr[MAX_CRUMBS];
+        int f, n = CrumbLayout(c, cr, &f);
+        if (f) FontDraw(s, Apxw.FontUiBold, a.left + 24, a.top + 17, "\xC2\xAB", RGB(80, 90, 110));
+        for (int i = f; i < n; i++) {
+            CHAR t[64];
+            CrumbName(i, t, sizeof(t));
+            BOOLEAN hot = w->Hot == EL_CRUMB + i;
+            if (hot) { GdiRoundRect(s, cr[i], 2, RGB(240, 247, 255), RGB(214, 232, 252)); GdiRoundFrame(s, cr[i], 2, RGB(120, 170, 230)); }
+            FontDraw(s, Apxw.FontUi, cr[i].left + 5, cr[i].top + 15, t, RGB(0, 0, 0));
+            LONG ax = cr[i].right + 3, ay = cr[i].top + 6;            /* the little arrow between parts */
+            for (LONG k = 0; k < 4; k++) GdiFillRect(s, MakeRect(ax + k, ay + k, 1, 8 - 2 * k), RGB(60, 70, 90));
+        }
         GdiSetClip(s, &clip);
     }
+    /* Go (when typing a place) or Refresh */
     RECT go = GoRect(c);
-    if (w->Pressed == EL_GO) Edge(s, go, SHADOW, RGB(255, 255, 255));
-    else if (w->Hot == EL_GO) Edge(s, go, RGB(255, 255, 255), SHADOW);
-    ToolGlyph(s, EL_GO, go.left + 4, go.top + 2, TRUE);
-    FontDraw(s, Apxw.FontUi, go.left + 23, go.top + 15, "Go", RGB(0, 0, 0));
+    if (w->Hot == EL_GO) GdiRoundRect(s, go, 2, RGB(240, 247, 255), RGB(214, 232, 252));
+    GdiRoundFrame(s, go, 2, basic ? RGB(140, 160, 190) : RGB(60, 70, 90));
+    LONG gx = (go.left + go.right) / 2, gy = (go.top + go.bottom) / 2;
+    if (Ex->AddrEditing) {
+        GdiFillRect(s, MakeRect(gx - 6, gy - 1, 9, 3), RGB(30, 140, 50));
+        for (LONG k = 0; k < 5; k++) GdiFillRect(s, MakeRect(gx + 2 + k, gy - 4 + k, 1, 9 - 2 * k), RGB(30, 140, 50));
+    } else {
+        GdiRoundFrame(s, MakeRect(gx - 6, gy - 6, 12, 12), 6, RGB(40, 110, 60));
+        GdiFillRect(s, MakeRect(gx + 1, gy - 7, 5, 4), RGB(255, 255, 255));
+        for (LONG k = 0; k < 3; k++) GdiFillRect(s, MakeRect(gx + 2 + k, gy - 8 + k, 1, 5 - 2 * k), RGB(40, 110, 60));
+    }
+    /* the search box */
+    RECT sb = SearchBoxRect(c);
+    GdiFillRect(s, sb, RGB(255, 255, 255));
+    GdiRoundFrame(s, sb, 2, Ex->FindFocus ? RGB(60, 130, 230) : basic ? RGB(140, 160, 190) : RGB(60, 70, 90));
+    if (Ex->Find.Len || Ex->FindFocus) ShEditPaintBare(s, (RECT){ sb.left + 4, sb.top + 2, sb.right - 22, sb.bottom - 2 }, &Ex->Find, Ex->FindFocus, TRUE);
+    else FontDrawFit(s, Apxw.FontUi, sb.left + 6, sb.top + 17, "Search", RGB(128, 128, 128), sb.right - sb.left - 28);
+    LONG mx = sb.right - 18, my = sb.top + 5;                  /* the magnifier */
+    GdiRoundFrame(s, MakeRect(mx, my, 10, 10), 5, RGB(70, 90, 130));
+    for (LONG k = 0; k < 4; k++) GdiFillRect(s, MakeRect(mx + 8 + k, my + 8 + k, 2, 2), RGB(70, 90, 130));
+    /* the command bar */
+    RECT cb = CmdBarRect(c);
+    if (basic) GdiGradientRect(s, cb, RGB(246, 249, 253), RGB(222, 232, 246));
+    else GdiGradientRect(s, cb, RGB(70, 100, 140), RGB(36, 56, 86));
+    GdiFillRect(s, MakeRect(cb.left, cb.bottom - 1, cb.right - cb.left, 1), basic ? RGB(170, 190, 215) : RGB(20, 30, 50));
+    CmdButton2(s, OrganizeRect(c), "Organize", w->Hot == EL_ORGANIZE, w->Pressed == EL_ORGANIZE, TRUE);
+    CmdButton2(s, ViewsRect(c), "Views", w->Hot == EL_VIEWS, w->Pressed == EL_VIEWS, TRUE);
+    PCSTR names[3]; int cmds[3];
+    int n = CtxButtons(names, cmds);
+    for (int i = 0; i < n; i++) CmdButton2(s, CtxRect(c, i), names[i], w->Hot == EL_CTX + i, w->Pressed == EL_CTX + i, FALSE);
 }
 
 /* the Folders bar: a "Folders" caption with its close box over a white list */
 static VOID PaintNav(PSHWINDOW w, PSURFACE s, RECT c)
 {
+    /* Vista's navigation pane: "Favorite Links" over a pale blue wash, the current place highlighted */
     RECT n = NavRect(c);
-    GdiFillRect(s, n, FACE);
-    FontDraw(s, Apxw.FontUi, n.left + 6, n.top + 16, "Folders", RGB(0, 0, 0));
-    RECT x = FoldersCloseRect(c);
-    if (w->Hot == EL_FOLDERSX) Edge(s, x, RGB(255, 255, 255), SHADOW);
-    for (LONG i = 0; i < 6; i++) { GdiFillRect(s, MakeRect(x.left + 5 + i, x.top + 4 + i, 1, 1), RGB(0, 0, 0)); GdiFillRect(s, MakeRect(x.left + 10 - i, x.top + 4 + i, 1, 1), RGB(0, 0, 0)); }
-    RECT list = (RECT){ n.left, n.top + 22, n.right, n.bottom };
-    GdiFillRect(s, list, RGB(255, 255, 255));
-    Sunken2(s, list);
+    GdiGradientRect(s, n, RGB(250, 252, 255), RGB(226, 236, 248));
+    GdiFillRect(s, MakeRect(n.right - 1, n.top, 1, n.bottom - n.top), RGB(180, 196, 220));
+    FontDraw(s, Apxw.FontUi, n.left + 10, n.top + 18, "Favorite Links", RGB(30, 57, 91));
     RECT clip = s->Clip, nc;
-    IntersectRect(&nc, &clip, &(RECT){ list.left + 2, list.top + 2, list.right - 2, list.bottom - 2 });
+    IntersectRect(&nc, &clip, &n);
     GdiSetClip(s, &nc);
     int curUf = Ex->CurPath[0] ? UserFolderOf(Ex->CurPath) : -1;
     for (ULONG i = 0; i < NavCount(); i++) {
@@ -1247,22 +1364,16 @@ static VOID PaintNav(PSHWINDOW w, PSURFACE s, RECT c)
         LONG dv = NavDrive(i);
         BOOLEAN current = uf >= 0 ? curUf == uf : NavIsComputer(i) ? Ex->CurPath[0] == 0
                         : (curUf < 0 && Ex->CurPath[0] && dv >= 0 && RtlUpcaseUnicodeChar(Ex->CurPath[0]) == Drives[dv].Letter);
-        BOOLEAN drop = Ex->DropHot == (int)(EL_NAV + i);
+        BOOLEAN drop = Ex->DropHot == (int)(EL_NAV + i), hot = w->Hot == (int)(EL_NAV + i);
         CHAR t[64];
         PAPXIMAGE icon;
-        LONG indent = 0;
-        if (uf >= 0) { strcpy(t, UserFolderTitles[uf]); icon = ShUserFolderIcon((ULONG)uf, FALSE); indent = 16; }
-        else if (NavIsComputer(i)) { strcpy(t, "My Computer"); icon = ShIcons.Pc16; }
-        else { DriveName(&Drives[dv], t, sizeof(t)); icon = DriveIcon(&Drives[dv], FALSE); indent = 16; }
-        /* the tree's dotted lines */
-        if (indent) for (LONG y = r.top; y < r.top + 10; y += 2) GdiFillRect(s, MakeRect(r.left + 9, y, 1, 1), SHADOW);
-        if (indent) for (LONG xx = r.left + 9; xx < r.left + 9 + indent - 2; xx += 2) GdiFillRect(s, MakeRect(xx, r.top + 9, 1, 1), SHADOW);
-        if (icon) GdiDrawImage(s, icon, r.left + 2 + indent, r.top + 1, 255);
-        LONG tw = MIN(FontMeasure(Apxw.FontUi, t), r.right - r.left - 24 - indent);
-        RECT tb = MakeRect(r.left + 20 + indent, r.top + 1, tw + 4, 17);
-        if (current || drop) GdiFillRect(s, tb, ShY2kHot);
-        FontDrawFit(s, Apxw.FontUi, tb.left + 2, r.top + 14, t, current || drop ? RGB(255, 255, 255) : RGB(0, 0, 0), r.right - r.left - 26 - indent);
-        (void)w;
+        if (uf >= 0) { strcpy(t, UserFolderTitles[uf]); icon = ShUserFolderIcon((ULONG)uf, FALSE); }
+        else if (NavIsComputer(i)) { strcpy(t, "Computer"); icon = ShIcons.Pc16; }
+        else { DriveName(&Drives[dv], t, sizeof(t)); icon = DriveIcon(&Drives[dv], FALSE); }
+        if (current || drop) { GdiRoundRect(s, r, 3, RGB(220, 236, 252), RGB(196, 222, 250)); GdiRoundFrame(s, r, 3, RGB(132, 172, 221)); }
+        else if (hot) { GdiRoundRect(s, r, 3, RGB(246, 250, 255), RGB(228, 240, 252)); GdiRoundFrame(s, r, 3, RGB(184, 214, 251)); }
+        if (icon) GdiDrawImage(s, icon, r.left + 6, r.top + 2, 255);
+        FontDrawFit(s, Apxw.FontUi, r.left + 28, r.top + 15, t, RGB(0, 0, 0), r.right - r.left - 32);
     }
     GdiSetClip(s, &clip);
 }
@@ -1760,36 +1871,52 @@ static VOID PaintDetails(PSHWINDOW w, PSURFACE s, RECT c)
 
 static VOID PaintStatus(PSHWINDOW w, PSURFACE s, RECT c)
 {
-    /* Windows 2000's: sunken panes - the objects, their size, the zone */
+    /* Vista's Details pane: a big icon, the name in bold, what it is and its details beside it */
     UNREFERENCED_PARAMETER(w);
     RECT st = StatusRect(c);
-    GdiFillRect(s, st, FACE);
-    CHAR b[96], sz[40] = "";
-    PCSTR left = b;
+    GdiGradientRect(s, st, RGB(242, 247, 253), RGB(214, 228, 246));
+    GdiFillRect(s, MakeRect(st.left, st.top, st.right - st.left, 1), RGB(170, 190, 215));
+    CHAR name[200], l1[120] = "", l2[120] = "", sz[40];
+    PAPXIMAGE icon = NULL;
     ULONG nsel = SelCount();
-    if (Ex->Status[0] && ShTicks() < Ex->StatusUntil) left = Ex->Status;
-    else if (!Ex->CurPath[0]) _snprintf(b, sizeof(b), "%u object(s)", DriveCount + 1);
-    else if (nsel) _snprintf(b, sizeof(b), "%u object(s) selected", nsel);
-    else if (Ex->SysHidden || Ex->HiddenCount) _snprintf(b, sizeof(b), "%u object(s) (plus %u hidden)", Ex->Count, Ex->SysHidden + Ex->HiddenCount);
-    else _snprintf(b, sizeof(b), "%u object(s)", Ex->Count);
-    if (Ex->CurPath[0]) {
+    LONG x = st.left + 80;
+    if (!Ex->CurPath[0]) {
+        CHAR host[40] = "";
+        strcpy(name, ShComputerName[0] ? ShComputerName : "Computer");
+        _snprintf(l1, sizeof(l1), "%u drive(s)", DriveCount);
+        _snprintf(l2, sizeof(l2), "ApexOS 2008%s", host);
+        icon = ShIcons.Pc;
+    } else if (nsel == 1 && Ex->Selected >= 0) {
+        ENTRY *e = &Ex->Entries[Ex->Selected];
+        strncpy(name, e->Utf8, sizeof(name) - 1); name[sizeof(name) - 1] = 0;
+        TypeName(e, l1, sizeof(l1));
+        CHAR d[48];
+        ShFormatTime(d, sizeof(d), e->Mtime);
+        if (IsDir(e)) _snprintf(l2, sizeof(l2), "Date modified: %s", d);
+        else { ShFormatSize(sz, sizeof(sz), e->Size); _snprintf(l2, sizeof(l2), "Date modified: %s    Size: %s", d, sz); }
+        icon = IconFor(e, TRUE);
+    } else if (nsel > 1) {
         ULONGLONG total = 0;
-        for (ULONG i = 0; i < Ex->Count; i++) if ((!nsel || Ex->Entries[i].Sel) && !IsDir(&Ex->Entries[i])) total += Ex->Entries[i].Size;
+        for (ULONG i = 0; i < Ex->Count; i++) if (Ex->Entries[i].Sel && !IsDir(&Ex->Entries[i])) total += Ex->Entries[i].Size;
         ShFormatSize(sz, sizeof(sz), total);
+        _snprintf(name, sizeof(name), "%u items selected", nsel);
+        _snprintf(l1, sizeof(l1), "Size: %s", sz);
+        icon = ShIcons.Doc;
+    } else {
+        strncpy(name, Ex->TitleBuf[0] ? Ex->TitleBuf : "Folder", sizeof(name) - 1); name[sizeof(name) - 1] = 0;
+        if (Ex->SysHidden || Ex->HiddenCount) _snprintf(l1, sizeof(l1), "%u items (plus %u hidden)", Ex->Count, Ex->SysHidden + Ex->HiddenCount);
+        else _snprintf(l1, sizeof(l1), "%u items", Ex->Count);
+        if (Ex->Find.Len) _snprintf(l2, sizeof(l2), "Showing the names with \"%s\"", Ex->Find.Text);
+        int uf = UserFolderOf(Ex->CurPath);
+        icon = uf >= 0 ? ShUserFolderIcon((ULONG)uf, TRUE) : ShIcons.Folder;
     }
-    LONG zoneW = 140, sizeW = 100;
-    RECT p1 = MakeRect(st.left + 2, st.top + 3, st.right - st.left - zoneW - sizeW - 18, STATUS_H - 5);
-    RECT p2 = MakeRect(p1.right + 2, p1.top, sizeW, p1.bottom - p1.top);
-    RECT p3 = MakeRect(p2.right + 2, p1.top, zoneW, p1.bottom - p1.top);
-    Edge(s, p1, SHADOW, RGB(255, 255, 255)); Edge(s, p2, SHADOW, RGB(255, 255, 255)); Edge(s, p3, SHADOW, RGB(255, 255, 255));
-    FontDrawFit(s, Apxw.FontUi, p1.left + 4, p1.top + 13, left, RGB(0, 0, 0), p1.right - p1.left - 8);
-    if (sz[0]) FontDraw(s, Apxw.FontUi, p2.left + 4, p2.top + 13, sz, RGB(0, 0, 0));
-    if (ShIcons.Pc16) GdiDrawImage(s, ShIcons.Pc16, p3.left + 3, p3.top, 255);
-    FontDraw(s, Apxw.FontUi, p3.left + 23, p3.top + 13, "My Computer", RGB(0, 0, 0));
-    /* the size grip */
-    for (int k = 0; k < 3; k++) for (int j = 0; j <= k; j++) {
-        GdiFillRect(s, MakeRect(st.right - 4 - (k - j) * 4, st.bottom - 4 - j * 4, 2, 2), SHADOW);
-        GdiFillRect(s, MakeRect(st.right - 3 - (k - j) * 4, st.bottom - 3 - j * 4, 1, 1), RGB(255, 255, 255));
+    if (icon) GdiDrawImageScaled(s, icon, MakeRect(st.left + 20, st.top + 8, 48, 48), 255);
+    FontDrawFit(s, Apxw.FontUiBold, x, st.top + 24, name, RGB(0, 0, 0), st.right - x - 12);
+    FontDrawFit(s, Apxw.FontUi, x, st.top + 42, l1, RGB(80, 90, 110), st.right - x - 12);
+    FontDrawFit(s, Apxw.FontUi, x, st.top + 58, l2, RGB(80, 90, 110), st.right - x - 12);
+    if (Ex->Status[0] && ShTicks() < Ex->StatusUntil) {                /* a passing message, at the right */
+        LONG tw = MIN(FontMeasure(Apxw.FontUi, Ex->Status), (st.right - st.left) / 2);
+        FontDrawFit(s, Apxw.FontUi, st.right - tw - 14, st.top + 24, Ex->Status, RGB(30, 57, 91), tw);
     }
 }
 
@@ -1797,9 +1924,9 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
 {
     Ex = Of(w);
     PaintCmdBar(w, s, c);
-    if (Ex->Folders) PaintNav(w, s, c);
-    else if (WebView(c)) PaintTaskPane(w, s, c);
-    if (LeftW(c)) GdiFillRect(s, MakeRect(c.left + LeftW(c), c.top + CMD_H, 4, c.bottom - STATUS_H - c.top - CMD_H), FACE);   /* the splitter */
+    if (LeftW(c)) PaintNav(w, s, c);
+    if (LeftW(c)) GdiFillRect(s, MakeRect(c.left + LeftW(c), c.top + CMD_H, 4, c.bottom - STATUS_H - c.top - CMD_H), RGB(255, 255, 255));
+    (void)PaintTaskPane; (void)ToolEnabled; (void)ToolGlyph; (void)EtchedV; (void)EtchedH; (void)Sunken2; (void)FoldersCloseRect; (void)CmdButton; (void)CmdRect;   /* (Windows 2000's and XP's bars, kept)*/
     RECT clip = s->Clip, cc, ct = ContentRect(c);
     IntersectRect(&cc, &clip, &ct);
     GdiSetClip(s, &cc);
@@ -1807,7 +1934,6 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
     if (Ex->CurPath[0]) PaintItems(w, s, c);
     else PaintComputer(w, s, c);
     GdiSetClip(s, &clip);
-    Sunken2(s, ct);
     PaintStatus(w, s, c);
     (void)PaintDetails; (void)PaintCapacityBar; (void)SectionTitle; (void)UFolderTileRect;
 }
@@ -1833,20 +1959,26 @@ static int HitTest(PSHWINDOW w, LONG x, LONG y, RECT c)
 {
     Ex = Of(w);
     RECT r;
-    for (int i = 0; i < 6; i++) { r = MenuRect(c, i); if (PtInRect(&r, x, y)) return EL_MENU + i; }
-    for (ULONG i = 0; i < ARRAYSIZE(Tools); i++) {
-        int id = Tools[i].Id;
-        if (!id || (id == EL_EXTRACTALL && !Ex->InZip)) continue;
-        r = CmdButton(c, id);
-        if (PtInRect(&r, x, y)) return ToolEnabled(id) ? id : 0;
-    }
-    r = AddressRect(c); if (PtInRect(&r, x, y)) return EL_ADDRESS;
+    r = BackOrbRect(c); if (PtInRect(&r, x, y)) return Ex->HistoryCount ? EL_BACK : 0;
+    r = FwdOrbRect(c); if (PtInRect(&r, x, y)) return Ex->FwdCount ? EL_FWD : 0;
+    r = SearchBoxRect(c); if (PtInRect(&r, x, y)) return EL_SEARCHBOX;
     r = GoRect(c); if (PtInRect(&r, x, y)) return EL_GO;
+    r = AddressRect(c);
+    if (PtInRect(&r, x, y)) {
+        if (!Ex->AddrEditing) {
+            RECT cr[MAX_CRUMBS];
+            int f, n = CrumbLayout(c, cr, &f);
+            for (int i = f; i < n; i++) if (PtInRect(&cr[i], x, y)) return EL_CRUMB + i;
+        }
+        return EL_ADDRESS;
+    }
+    r = OrganizeRect(c); if (PtInRect(&r, x, y)) return EL_ORGANIZE;
+    r = ViewsRect(c); if (PtInRect(&r, x, y)) return EL_VIEWS;
+    for (int i = 0; i < 3; i++) { r = CtxRect(c, i); if (r.right > r.left && PtInRect(&r, x, y)) return EL_CTX + i; }
+    r = CmdBarRect(c); if (PtInRect(&r, x, y)) return 0;
     if (Ex->LinkRect.right > Ex->LinkRect.left && PtInRect(&Ex->LinkRect, x, y)) return EL_SHOWFILES;
-    if (WebView(c)) for (int k = 0; k < Ex->TaskCount; k++) if (PtInRect(&Ex->TaskRect[k], x, y)) return EL_TASK + k;
     RECT nv = NavRect(c);
-    if (Ex->Folders && PtInRect(&nv, x, y)) {
-        r = FoldersCloseRect(c); if (PtInRect(&r, x, y)) return EL_FOLDERSX;
+    if (LeftW(c) && PtInRect(&nv, x, y)) {
         for (ULONG i = 0; i < NavCount(); i++) { r = NavItemRect(c, i); if (PtInRect(&r, x, y)) return EL_NAV + (int)i; }
         return 0;
     }
@@ -2086,13 +2218,78 @@ static VOID ShowMenuBar(PSHWINDOW w, RECT c, int i)
     ShShowPopupMenu(w, m, k, r.left, r.bottom + 1);
 }
 
+/* Vista's Organize and Views menus, and the command bar's own buttons */
+static VOID ShowOrganize(PSHWINDOW w)
+{
+    static SH_MENU_ITEM m[14];
+    ULONG k = 0;
+    BOOLEAN inFolder = Ex->CurPath[0] != 0, one = inFolder && SelCount() == 1, sel = inFolder && SelCount() > 0;
+    m[k++] = (SH_MENU_ITEM){ "New Folder", CM_NEWFOLDER, !inFolder || Ex->InZip };
+    m[k++] = (SH_MENU_ITEM){ NULL, 0 };
+    m[k++] = (SH_MENU_ITEM){ "Cut", CM_CUT, !sel || Ex->InZip };
+    m[k++] = (SH_MENU_ITEM){ "Copy", CM_COPY, !sel };
+    m[k++] = (SH_MENU_ITEM){ "Paste", CM_PASTE, !inFolder || !ShFileClipboardHas() };
+    m[k++] = (SH_MENU_ITEM){ "Select all", CM_SELECTALL, !inFolder || !Ex->Count };
+    m[k++] = (SH_MENU_ITEM){ NULL, 0 };
+    m[k++] = (SH_MENU_ITEM){ "Folder and Search Options", CM_FOLDEROPTS };
+    m[k++] = (SH_MENU_ITEM){ NULL, 0 };
+    m[k++] = (SH_MENU_ITEM){ "Delete", CM_DELETE, !sel };
+    m[k++] = (SH_MENU_ITEM){ "Rename", CM_RENAME, !one || Ex->InZip };
+    m[k++] = (SH_MENU_ITEM){ "Properties", one ? CM_FILEPROPS : CM_PROPERTIES, !inFolder };
+    m[k++] = (SH_MENU_ITEM){ NULL, 0 };
+    m[k++] = (SH_MENU_ITEM){ "Close", CM_CLOSE };
+    RECT r = OrganizeRect(ShClientRect(w));
+    ShShowPopupMenu(w, m, k, r.left, r.bottom + 1);
+}
+static VOID ShowViews(PSHWINDOW w)
+{
+    static SH_MENU_ITEM m[4];
+    BOOLEAN inFolder = Ex->CurPath[0] != 0;
+    m[0] = (SH_MENU_ITEM){ "Thumbnails", CM_VIEW_THUMBS, !inFolder, Ex->View == VIEW_THUMBS, .Radio = TRUE };
+    m[1] = (SH_MENU_ITEM){ "Filmstrip", CM_VIEW_FILM, !inFolder, Ex->View == VIEW_FILMSTRIP, .Radio = TRUE };
+    m[2] = (SH_MENU_ITEM){ "Large Icons", CM_VIEW_ICONS, !inFolder, Ex->View == VIEW_ICONS, .Radio = TRUE };
+    m[3] = (SH_MENU_ITEM){ "Details", CM_VIEW_DETAILS, !inFolder, Ex->View == VIEW_DETAILS, .Radio = TRUE };
+    RECT r = ViewsRect(ShClientRect(w));
+    ShShowPopupMenu(w, m, 4, r.left, r.bottom + 1);
+}
+static VOID DoCtx(PSHWINDOW w, int i)
+{
+    PCSTR names[3]; int cmds[3];
+    if (i >= CtxButtons(names, cmds)) return;
+    switch (cmds[i]) {
+    case CX_OPEN: OpenSelected(); break;
+    case CX_BURN: {
+        static WCHAR buf[FO_MAX_ITEMS][260];
+        PCWSTR p[FO_MAX_ITEMS];
+        ULONG n = SelPaths(buf, p, FO_MAX_ITEMS);
+        CdSendFiles(p, n);
+        break;
+    }
+    case CX_EXTRACT: ShExtractAllPrompt(w, Ex->ZipFile); break;
+    case CX_SYSPROPS: ShLaunch("msinfo32.exe"); break;
+    case CX_CPANEL: ShOpenWindow(&ControlPanelWindow); break;
+    case CX_SLIDESHOW:
+        for (ULONG k = 0; k < Ex->Count; k++) if (ShIsPictureFileName(Ex->Entries[k].Name)) { WCHAR p[260]; EntryPath(k, p, ARRAYSIZE(p)); PhotosOpenFile(p); break; }
+        break;
+    case CX_NEWFOLDER: CreateItem(TRUE); break;
+    }
+}
+
 static VOID Click(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
 {
     Ex = Of(w);
     UNREFERENCED_PARAMETER(x); UNREFERENCED_PARAMETER(y);
     if (Ex->Renaming && id != EL_ITEM + Ex->Selected) CommitRename();
     if (Ex->AddrEditing && id != EL_ADDRESS && id != EL_GO) Ex->AddrEditing = FALSE;
+    if (id != EL_SEARCHBOX) Ex->FindFocus = FALSE;
     if (id >= EL_MENU && id < EL_MENU + 6) { ShowMenuBar(w, ShClientRect(w), id - EL_MENU); return; }
+    /* ApexOS 2008: Vista's navigation and command bars */
+    if (id >= EL_CRUMB && id < EL_CRUMB + MAX_CRUMBS) { WCHAR p[260]; CrumbPath(id - EL_CRUMB, p); Navigate(p, TRUE); ShInvalidateWindow(w); return; }
+    if (id == EL_SEARCHBOX) { Ex->FindFocus = TRUE; ShEditClick(&Ex->Find, SearchBoxRect(ShClientRect(w)), x); ShInvalidateWindow(w); return; }
+    if (id == EL_ORGANIZE) { ShowOrganize(w); return; }
+    if (id == EL_VIEWS) { ShowViews(w); return; }
+    if (id >= EL_CTX && id < EL_CTX + 3) { DoCtx(w, id - EL_CTX); ShInvalidateWindow(w); return; }
+    if (id == EL_GO && !Ex->AddrEditing) { Reload(); ShInvalidateWindow(w); return; }
     if (id == EL_FWD) GoForward();
     else if (id == EL_FOLDERS || id == EL_FOLDERSX) Ex->Folders = id == EL_FOLDERS ? !Ex->Folders : FALSE;
     else if (id == EL_CUT) ClipSelected(TRUE);
@@ -2103,7 +2300,7 @@ static VOID Click(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
     else if (id == EL_ADDRESS) {
         if (!Ex->AddrEditing) {
             CHAR b[260];
-            if (!Ex->CurPath[0]) strcpy(b, "My Computer");
+            if (!Ex->CurPath[0]) strcpy(b, "Computer");
             else ShUtf16ToUtf8(b, sizeof(b), Ex->CurPath, (ULONG)wcslen(Ex->CurPath));
             ShEditSet(&Ex->Addr, b, TRUE);
             Ex->AddrEditing = TRUE;
@@ -2306,6 +2503,13 @@ static VOID MoveFocus(LONG To, BOOLEAN Extend)
 static VOID Key(PSHWINDOW w, PKEY_EVENT k)
 {
     Ex = Of(w);
+    if (Ex->FindFocus) {                                               /* ApexOS 2008: typing in the search box */
+        if (k->Code == 0x01 && !k->E0) { ShEditSet(&Ex->Find, "", FALSE); Ex->FindFocus = FALSE; Reload(); }
+        else if (k->Code == 0x1C || k->Code == 0x0F) Ex->FindFocus = FALSE;
+        else if (ShEditKey(&Ex->Find, k)) { Reload(); }
+        ShInvalidateWindow(w);
+        return;
+    }
     if (Ex->AddrEditing) {                                             /* typing in the Address bar */
         if (k->Code == 0x1C) GoAddress();
         else if (k->Code == 0x01 && !k->E0) Ex->AddrEditing = FALSE;
@@ -2496,7 +2700,7 @@ static EXPLORER *NewExplorer(VOID)
     e->Preview[0][0] = e->Preview[1][0] = e->Preview[2][0] = 0;
     e->View = Ex->View;
     e->SortBy = Ex->SortBy;
-    strcpy(e->TitleBuf, "My Computer");
+    strcpy(e->TitleBuf, "Computer");
     e->W->Title = e->TitleBuf;
     if (e != &Explorers[0]) {
         /* cascade it from the window it came from, like Windows */
@@ -2780,7 +2984,7 @@ VOID ExplorerInitialize(VOID)
         e->BandRow = -1;
         e->MenuUf = -1;
         e->SeenGen = (ULONG)-1;
-        strcpy(e->TitleBuf, "My Computer");
+        strcpy(e->TitleBuf, "Computer");
         w->Title = e->TitleBuf;
         w->Icon = ShIcons.Pc;
         w->Rect = MakeRect(250, 52, 760, 540);

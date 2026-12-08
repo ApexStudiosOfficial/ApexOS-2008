@@ -74,6 +74,7 @@ static const SH_PROGRAM BuiltIn[] = {
     { "Install ApexOS 2008", "setup.exe", "Put ApexOS 2008 on this computer's hard disk", &ShIcons.Setup, &SetupWindow, NULL, PC_SYSTEM, TRUE },
     /* settings pages */
     { "Desktop Themes", "personalize", "Wallpaper, colors and sounds that go together", &ShIcons.Themes, &DesktopThemesWindow, NULL, PC_CONTROL, FALSE },
+    { "Personalization", "personalization.cpl", "Change the visuals and sounds on your computer", &ShIcons.Display, &VistaPerWindow, NULL, PC_CONTROL, FALSE },
     { "Display", "desk.cpl", "Wallpaper, screen saver, colors and screen area", &ShIcons.Display, NULL, OpenDisplayBack, PC_CONTROL, FALSE },
     { "Display: Colors", "colors", "The colors of the desktop, title bars and 3D objects", &ShIcons.Palette, NULL, OpenDisplayColors, PC_CONTROL, FALSE },
     { "Display: Screen Saver", "scrnsave", "Pick a screen saver and when it starts", &ShIcons.ScrSave, NULL, OpenDisplaySaver, PC_CONTROL, FALSE },
