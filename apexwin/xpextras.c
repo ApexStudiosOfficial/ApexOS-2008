@@ -423,6 +423,8 @@ static VOID TrOpened(PSHWINDOW w) { UNREFERENCED_PARAMETER(w); Slide = 0; }
 /* the first log-on: a balloon offers the tour (once per computer: C:\ApexOS\TOUR.INI) */
 VOID XpAfterLogon(VOID)
 {
+    WelcomeAtLogon();                                 /* ApexOS 2008: Vista's Welcome Center, instead of XP's tour balloon */
+    return;
     PVOID d;
     ULONG n;
     if (NT_SUCCESS(IoReadWholeFile(L"C:\\ApexOS\\TOUR.INI", &d, &n))) { ExFreePool(d); return; }

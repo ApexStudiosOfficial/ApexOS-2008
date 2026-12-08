@@ -520,6 +520,43 @@ static VOID ToyBall(PSURFACE s, LONG x, LONG y, LONG d, ULONG Color)
     GdiRoundRect(s, MakeRect(x + d / 4, y + 2, d / 2, d / 3), d / 4, ARGB(150, 255, 255, 255), ARGB(30, 255, 255, 255));
 }
 
+/* ApexOS 2008's boot screen, like Vista's: black, a green bar of light running along a dark track, and
+   under it the copyright; the orb glows softly above (Vista's own boot screen had only the bar) */
+static VOID VistaSplash(VOID)
+{
+    PSURFACE s = Apxw.Back;
+    LONG W = Apxw.Width, H = Apxw.Height;
+    RECT full = { 0, 0, W, H };
+    GdiFillRect(s, full, RGB(0, 0, 0));
+    PAPXIMAGE orb = Apxw.OrbBig ? Apxw.OrbBig : Apxw.Logo;
+    if (orb) {
+        GdiSoftGlow(s, W / 2, H / 2 - 70, 90, ARGB(60, 60, 140, 255));
+        GdiDrawImageScaled(s, orb, MakeRect(W / 2 - 48, H / 2 - 118, 96, 96), 255);
+    }
+    PCSTR copy = "Copyright (C) ApexSoft";
+    FontDraw(s, Apxw.FontSmall, W / 2 - FontMeasure(Apxw.FontSmall, copy) / 2, H - 40, copy, RGB(150, 150, 150));
+    ApxwPresent(s, full);
+    RECT bar = MakeRect(W / 2 - 100, H / 2 + 40, 200, 14);
+    ULONG frame = 0;
+    while (SplashRunning) {
+        GdiFillRect(s, InflateRectR(bar, 2), RGB(0, 0, 0));
+        GdiRoundRect(s, bar, 3, RGB(28, 28, 28), RGB(12, 12, 12));
+        GdiRoundFrame(s, bar, 3, RGB(70, 70, 70));
+        /* three green blocks, gliding left to right and round again */
+        RECT clip = s->Clip, in = InflateRectR(bar, -2);
+        GdiSetClip(s, &in);
+        LONG span = bar.right - bar.left + 60, x0 = bar.left - 40 + (LONG)((frame * 4) % (ULONG)span);
+        for (int k = 0; k < 3; k++) {
+            RECT b = MakeRect(x0 + k * 12, in.top, 9, in.bottom - in.top);
+            GdiGradientRect(s, b, RGB(150, 240, 110), RGB(40, 160, 30));
+        }
+        GdiSetClip(s, &clip);
+        ApxwPresent(s, InflateRectR(bar, 2));
+        frame++;
+        KeSleepMs(30);
+    }
+}
+
 static VOID XpSplash(VOID)
 {
     PSURFACE s = Apxw.Back;
@@ -911,9 +948,10 @@ static volatile LONG PreviewStyle = -1;          /* Personalize's Preview of a b
 static VOID SplashThread(PVOID Context)
 {
     UNREFERENCED_PARAMETER(Context);
-    DbgPrint("Boot: boot screen Kid's Toy\n");
+    DbgPrint("Boot: boot screen Vista\n");
     SplashEdition = NULL;                   /* (one product, no edition under the name) */
-    XpSplash();                             /* ApexOS 2008's one boot screen: Kid's Toy, like XP's */
+    VistaSplash();                          /* ApexOS 2008's one boot screen: Vista's */
+    (void)XpSplash;
     if (!ShSetupMode || !ShSetup16) ShDepthOverride = 0;     /* the desktop in its own depth (the boot screen was in 16 colours) */
     KeSetEvent(&SplashStopped, 0, FALSE);
     (void)BootScreen; (void)Y2kSplash; (void)ClassicSplash; (void)EightiesSplash; (void)ServerSplash; (void)SceneSplash; (void)PreviewStyle;

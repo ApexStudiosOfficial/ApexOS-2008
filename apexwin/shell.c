@@ -32,7 +32,7 @@ enum {
     DESK_OPEN, DESK_OPENNOTEPAD, DESK_CUT, DESK_COPY, DESK_DELETE, DESK_RENAME, DESK_PROPERTIES,
     DESK_SOUNDS, DESK_DATETIME, DESK_MUTE, DESK_VOLUME, DESK_SHOWDESK, DESK_TBPROPS, DESK_CLOSEWIN, DESK_MINWIN, DESK_RESTOREWIN, DESK_RESOLUTION, DESK_TASKMGR, DESK_EMPTYGARBAGE, DESK_DELETENOW,
     DESK_AUTOARRANGE, DESK_SELECTALL, DESK_OPENLOCATION, DESK_DESKICON, DESK_DESKICON_LAST = DESK_DESKICON + 3,
-    DESK_GADGET, DESK_GADGET_LAST = DESK_GADGET + 3, DESK_PIN, DESK_UNPIN, DESK_NEWWINDOW, DESK_CLOSEALL,
+    DESK_GADGET, DESK_GADGET_LAST = DESK_GADGET + 3, DESK_SIDEBAR, DESK_PIN, DESK_UNPIN, DESK_NEWWINDOW, DESK_CLOSEALL,
     DESK_GROUPWIN, DESK_GROUPWIN_LAST = DESK_GROUPWIN + 31,     /* ApexOS 2008: a window picked from a group's list */
 };
 enum { DK_COMPUTER, DK_USER, DK_EXPLORER, DK_SETUP, DK_GARBAGE, DK_ITEM };       /* desktop icon kinds (User, Explorer: Milestone 32) */
@@ -565,6 +565,7 @@ static VOID ShLoadSettingsFile(VOID)
         else if (!_stricmp(buf, "FocusAssist")) ShFocusAssist = v != 0;
         else if (!_stricmp(buf, "DarkApps")) ShDarkApps = v != 0;
         else if (!_stricmp(buf, "Gadgets")) ShGadgetsShown = v & 15;
+        else if (!_stricmp(buf, "Sidebar")) ShSidebar = v != 0;
         else if (!_stricmp(buf, "GadgetPos")) {         /* x,y for each gadget */
             PCSTR q = eq + 1;
             for (int g = 0; g < 4 && *q; g++) {
@@ -620,9 +621,9 @@ NTSTATUS ShSaveSettings(VOID)
                        ShShowHiddenFiles ? 1 : 0, ShShowSuperHidden ? 1 : 0, ShFullPathTitle ? 1 : 0);
         n += _snprintf(text + n, sizeof(text) - n, "KeyDelay=%u\r\nKeyRate=%u\r\nCaretBlink=%u\r\n", ShKeyRepeatDelay, ShKeyRepeatRate, ShCaretBlink);
         n += _snprintf(text + n, sizeof(text) - n, "PointerSpeed=%d\r\nPointerPrecision=%u\r\nSwapButtons=%u\r\nDoubleClickMs=%u\r\nShutdownScreen=%u\r\n"
-                       "NightLight=%u\r\nFocusAssist=%u\r\nDarkApps=%u\r\nGadgets=%u\r\nGadgetPos=%d,%d,%d,%d,%d,%d,%d,%d\r\nIconSet=%u\r\n",
+                       "NightLight=%u\r\nFocusAssist=%u\r\nDarkApps=%u\r\nSidebar=%u\r\nGadgets=%u\r\nGadgetPos=%d,%d,%d,%d,%d,%d,%d,%d\r\nIconSet=%u\r\n",
                        ShPointerSpeed, ShPointerPrecision ? 1 : 0, ShSwapButtons ? 1 : 0, ShDoubleClickMs, ShExitStyle,
-                       ShNightLight ? 1 : 0, ShFocusAssist ? 1 : 0, ShDarkApps ? 1 : 0, ShGadgetsShown,
+                       ShNightLight ? 1 : 0, ShFocusAssist ? 1 : 0, ShDarkApps ? 1 : 0, ShSidebar ? 1 : 0, ShGadgetsShown,
                        ShGadgetX[0], ShGadgetY[0], ShGadgetX[1], ShGadgetY[1], ShGadgetX[2], ShGadgetY[2], ShGadgetX[3], ShGadgetY[3], ShIconSet);
         n += _snprintf(text + n, sizeof(text) - n, "[Taskbar]\r\nAutoHide=%u\r\nSmallButtons=%u\r\nLocation=%u\r\nClock=%u\r\n"
                        "VolumeIcon=%u\r\nShowDesktopButton=%u\r\nStartMenu=%u\r\n", ShTaskbar.AutoHide, ShTaskbar.Small, ShTaskbar.Top,
@@ -3618,6 +3619,7 @@ static VOID DesktopCommand(int Cmd)
     switch (Cmd) {
     case DESK_PERSONALIZE: ShOpenWindow(&VistaPerWindow); ShBringToFront(&VistaPerWindow); break;   /* ApexOS 2008: Vista's Personalization */
     case DESK_GADGET: case DESK_GADGET + 1: case DESK_GADGET + 2: case DESK_GADGET + 3: ShGadgetToggle(Cmd - DESK_GADGET); break;
+    case DESK_SIDEBAR: ShSidebar = !ShSidebar; ShSaveSettings(); ShInvalidate(MakeRect(0, 0, W, H)); break;
     case DESK_SOUNDS: ShOpenWindow(&SoundsWindow); break;
     case DESK_REFRESH: ReloadDesktop(); ShInvalidate(MakeRect(0, 0, W, H)); break;
     case DESK_VIEW_SMALL: case DESK_VIEW_MEDIUM: case DESK_VIEW_LARGE:
@@ -3769,10 +3771,12 @@ static VOID DesktopContextMenu(int Icon, LONG x, LONG y)
     m[n++] = (SH_MENU_ITEM){ NULL, 0 };
     m[n++] = (SH_MENU_ITEM){ "New", 0, .Sub = newm, .SubCount = 3 };
     m[n++] = (SH_MENU_ITEM){ NULL, 0 };
-    static SH_MENU_ITEM gad[4];
-    if (ShStyle == STYLE_AERO) {                  /* Windows 7's gadgets, with the Aero themes (Milestone 27) */
+    static SH_MENU_ITEM gad[6];
+    if (ShStyle == STYLE_AERO) {                  /* Vista's Sidebar and its gadgets (ApexOS 2008) */
         for (int g = 0; g < 4; g++) gad[g] = (SH_MENU_ITEM){ ShGadgetNames[g], DESK_GADGET + g, FALSE, (ShGadgetsShown >> g) & 1 };
-        m[n++] = (SH_MENU_ITEM){ "Gadgets", 0, .Sub = gad, .SubCount = 4 };
+        gad[4] = (SH_MENU_ITEM){ NULL, 0 };
+        gad[5] = (SH_MENU_ITEM){ "Show Sidebar", DESK_SIDEBAR, FALSE, ShSidebar };
+        m[n++] = (SH_MENU_ITEM){ "Gadgets", 0, .Sub = gad, .SubCount = 6 };
     }
     m[n++] = (SH_MENU_ITEM){ "Personalize", DESK_PERSONALIZE };
     DeskSelectOnly(-1);
@@ -5601,6 +5605,7 @@ VOID DesktopThread(PVOID Context)
     FastWizInitialize();                         /* ApexOS 2008: the Files and Settings Transfer Wizard */
     CdWizInitialize();                           /* ApexOS 2008: CD writing */
     VistaPerInitialize();                        /* ApexOS 2008: Personalization */
+    WelcomeInitialize();                         /* ApexOS 2008: the Welcome Center */
     MailInitialize();                            /* Apex99: Apex Mail */
     HardwareInitialize();
     FontViewInitialize();

@@ -41,6 +41,8 @@ static const SH_PROGRAM BuiltIn[] = {
     { "Mahjong", "mahjong.exe", "Take the tiles off in matching pairs", &ShIcons.Cards, &MahjongWindow, NULL, PC_GAMES, FALSE },
     { "Files and Settings Transfer Wizard", "migwiz.exe", "Move your files and settings from your old computer", &ShIcons.Pc, &FastWizWindow, NULL, PC_SYSTEM, FALSE },
     { "CD Writing Wizard", "cdburn.exe", "Write the files waiting for the CD", &ShIcons.Cd, &CdWizWindow, NULL, PC_ACCESSORIES, FALSE },
+    { "Welcome Center", "welcomecenter", "Get started with ApexOS 2008", &ShIcons.Pc, &WelcomeWindow, NULL, PC_ACCESSORIES, FALSE },
+    { "Welcome Center", "welcomecenter", "Get started with ApexOS 2008", &ShIcons.Pc, &WelcomeWindow, NULL, PC_ACCESSORIES, FALSE },
     { "Search", "search", "Find files and folders on this computer", &ShIcons.Folder, &SearchCompWindow, NULL, PC_ACCESSORIES, FALSE },
     { "Spider Solitaire", "spider.exe", "Build runs from king to ace with two decks", &ShIcons.Cards, &SpiderWindow, NULL, PC_GAMES, FALSE },
     { "Hearts", "mshearts.exe", "Don't take the hearts or the queen of spades", &ShIcons.Cards, &HeartsWindow, NULL, PC_GAMES, FALSE },

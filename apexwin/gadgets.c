@@ -16,7 +16,9 @@ enum { GD_CLOCK, GD_CPU, GD_CALENDAR, GD_SLIDES, GD_COUNT };
 PCSTR const ShGadgetNames[GD_COUNT] = { "Clock", "CPU Meter", "Calendar", "Slide Show" };
 static const LONG GW[GD_COUNT] = { 130, 160, 130, 170 }, GH[GD_COUNT] = { 130, 104, 130, 128 };
 
-ULONG ShGadgetsShown;                 /* a bit per gadget */
+ULONG ShGadgetsShown = 1 | 4 | 8;     /* a bit per gadget (ApexOS 2008: the Clock, Calendar and Slide Show to start, as Vista's Sidebar) */
+BOOLEAN ShSidebar = TRUE;             /* ApexOS 2008: Vista's Sidebar, the glass column down the right that holds the gadgets */
+#define SIDEBAR_W 170
 LONG ShGadgetX[GD_COUNT], ShGadgetY[GD_COUNT];   /* 0,0: not placed yet */
 static ULONG CpuPct, MemPct;
 static PSURFACE Slide;
@@ -24,10 +26,23 @@ static ULONG SlideIndex;
 static ULONGLONG SlideAt;
 static int HotGadget = -1;
 
-static BOOLEAN Active(VOID) { return ShStyle == STYLE_AERO && ShGadgetsShown; }
+static BOOLEAN Active(VOID) { return ShStyle == STYLE_AERO && (ShGadgetsShown || ShSidebar); }
+
+/* the Sidebar's column: the right of the work area */
+RECT ShSidebarRect(VOID)
+{
+    RECT wa = ShWorkArea();
+    return (RECT){ wa.right - SIDEBAR_W, wa.top, wa.right, wa.bottom };
+}
 
 RECT ShGadgetRect(int g)
 {
+    if (!ShGadgetX[g] && !ShGadgetY[g] && ShSidebar && ShStyle == STYLE_AERO) {   /* in the Sidebar, in order */
+        RECT sb = ShSidebarRect();
+        LONG y = sb.top + 40;
+        for (int i = 0; i < g; i++) if (ShGadgetsShown & (1u << i)) y += GH[i] + 12;
+        return MakeRect(sb.left + (SIDEBAR_W - GW[g]) / 2, y, GW[g], GH[g]);
+    }
     if (!ShGadgetX[g] && !ShGadgetY[g]) {                   /* down the right, in order */
         RECT wa = ShWorkArea();
         LONG y = wa.top + 16;
@@ -211,6 +226,20 @@ static VOID PaintSlides(PSURFACE s, RECT r)
 VOID ShGadgetsPaint(PSURFACE s)
 {
     if (!Active()) return;
+    if (ShSidebar) {                                 /* Vista's Sidebar: a dark glass column, the + to add gadgets at its top */
+        RECT sb = ShSidebarRect(), x;
+        if (IntersectRect(&x, &sb, &s->Clip)) {
+            BOOLEAN basic = ShThemes[ShSettings.Theme].Basic;
+            if (!basic && Apxw.WallBlur) GdiAcrylic(s, Apxw.WallBlur, sb, 0, ARGB(150, 10, 16, 28));
+            else GdiFillRect(s, sb, ARGB(basic ? 210 : 150, 20, 26, 38));
+            GdiFillRect(s, MakeRect(sb.left, sb.top, 1, sb.bottom - sb.top), ARGB(90, 255, 255, 255));
+            RECT plus = MakeRect(sb.left + 10, sb.top + 8, 22, 22);
+            GdiRoundRect(s, plus, 4, ARGB(70, 255, 255, 255), ARGB(30, 255, 255, 255));
+            GdiFillRect(s, MakeRect(plus.left + 6, plus.top + 10, 10, 2), RGB(255, 255, 255));
+            GdiFillRect(s, MakeRect(plus.left + 10, plus.top + 6, 2, 10), RGB(255, 255, 255));
+            FontDraw(s, Apxw.FontSmall, plus.right + 8, plus.top + 15, "Gadgets", RGB(220, 228, 240));
+        }
+    }
     for (int g = 0; g < GD_COUNT; g++) {
         if (!(ShGadgetsShown & (1u << g))) continue;
         RECT r = ShGadgetRect(g), x;

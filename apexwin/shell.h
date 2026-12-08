@@ -536,6 +536,9 @@ extern SHWINDOW CdWizWindow;      /* cdburn.c */
 VOID CdWizInitialize(VOID);
 extern SHWINDOW VistaPerWindow;   /* vistaper.c */
 VOID VistaPerInitialize(VOID);
+extern SHWINDOW WelcomeWindow;    /* welcome.c */
+VOID WelcomeInitialize(VOID);
+VOID WelcomeAtLogon(VOID);
 VOID CdSendFiles(PCWSTR const *Paths, ULONG Count);
 BOOLEAN CdStagingFolder(PWCHAR Out, ULONG Chars);
 BOOLEAN XpAutoUpdatesOn(VOID);
@@ -1155,6 +1158,8 @@ NTSTATUS ShSetDisplayScale(ULONG Percent);       /* shell.c: 100, 125, 150 or 20
 /* gadgets.c (Milestone 27) */
 extern PCSTR const ShGadgetNames[4];
 extern ULONG ShGadgetsShown;
+extern BOOLEAN ShSidebar;          /* ApexOS 2008: Vista's Sidebar (gadgets.c) */
+RECT ShSidebarRect(VOID);
 extern LONG ShGadgetX[4], ShGadgetY[4];
 RECT     ShGadgetRect(int g);
 VOID     ShGadgetsTick(VOID);
