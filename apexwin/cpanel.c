@@ -4,7 +4,7 @@
  * double-click it or press Enter to open it; the arrow keys move between them, and typing a letter
  * jumps to the next applet starting with it. Each applet is a window of its own.
  *
- * ApexOS 2003: XP's Category View first - the blue task pane down the left ("Switch to Classic View",
+ * ApexOS 2008: XP's Category View first - the blue task pane down the left ("Switch to Classic View",
  * See Also) and "Pick a category" on the right; a category lists its Control Panel icons. Classic View
  * is the icons above, beside the same task pane.
  */
@@ -40,7 +40,7 @@ static const CPL_APPLET Applets[] = {
     { "Apex Security", "Antivirus: scans, real-time protection and quarantine", &ShIcons.Security, &SecurityWindow, NULL, -1 },
     { "Apex Firewall", "Which programs may be reached from the network", &ShIcons.Shield, &FirewallWindow, NULL, -1 },
     { "Security Center", "The firewall, Automatic Updates and virus protection at a glance", &ShIcons.Shield, &SecurityCenterWindow, NULL, -1 },
-    { "Automatic Updates", "Apex Update: keep ApexOS 2003 up to date", &ShIcons.Network, &ApexUpdateWindow, NULL, -1 },
+    { "Automatic Updates", "Apex Update: keep ApexOS 2008 up to date", &ShIcons.Network, &ApexUpdateWindow, NULL, -1 },
     { "Date/Time", "The date, the time and the time zone", &ShIcons.Clock, &DateTimeWindow, NULL, -1 },
     { "Desktop Themes", "Wallpaper, colors and sounds that go together", &ShIcons.Themes, &DesktopThemesWindow, NULL, -1 },
     { "Display", "Wallpaper, screen saver, colors and screen area", &ShIcons.Display, NULL, OpenDisplay, -1 },
@@ -98,7 +98,7 @@ static LONG ScrollY;
 
 static RECT Area(RECT c) { return (RECT){ c.left + PANE_W, c.top, c.right, c.bottom - STATUS_H }; }
 
-/* ------------------------------------------------------------ ApexOS 2003: XP's task pane and categories */
+/* ------------------------------------------------------------ ApexOS 2008: XP's task pane and categories */
 static int CatApplets(int Cat, int *Out)
 {
     int n = 0, vc = VisCount();

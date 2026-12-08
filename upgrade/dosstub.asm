@@ -1,4 +1,4 @@
-; dosstub.asm - the DOS part of SETUP.EXE on the ApexOS 2003 disc (ApexOS 2003).
+; dosstub.asm - the DOS part of SETUP.EXE on the ApexOS 2008 disc (ApexOS 2008).
 ; ApexOS runs SETUP.EXE as an Apex program (the upgrade from Apex99); Apex97, which runs on APEX-DOS, runs
 ; its DOS stub instead, and this is it: it explains that Apex97 is upgraded by starting the computer from the
 ; disc, and offers to restart now. tools/dosstub.py puts it in front of SETUP.EXE's PE headers.
@@ -30,8 +30,8 @@ reboot:
     mov es, ax
     mov word [es:72h], 1234h    ; a warm start
     jmp 0FFFFh:0000h
-msg db 'ApexOS 2003 Setup', 13, 10, 13, 10
-    db 'To upgrade Apex97 to ApexOS 2003, start the computer from this disc:', 13, 10
+msg db 'ApexOS 2008 Setup', 13, 10, 13, 10
+    db 'To upgrade Apex97 to ApexOS 2008, start the computer from this disc:', 13, 10
     db 'leave it in, and press a key when asked to start from the CD.', 13, 10, 13, 10
     db 'Restart now? (Y/N) $'
 crlf db 13, 10, '$'

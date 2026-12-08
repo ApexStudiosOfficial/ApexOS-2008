@@ -45,10 +45,10 @@ enum {
     EL_UFOLDER = 80,            /* + user folder tile on Computer */
     EL_TILE = 90,               /* + drive index */
     EL_INIT = 120,              /* + uninitialized disk index */
-    EL_TASK = 170,              /* + ApexOS 2003's task pane link */
+    EL_TASK = 170,              /* + ApexOS 2008's task pane link */
     EL_ITEM = 200,              /* + entry index */
 };
-enum { VIEW_ICONS, VIEW_DETAILS, VIEW_THUMBS, VIEW_FILMSTRIP };   /* ApexOS 2003: Thumbnails and Filmstrip, like XP */
+enum { VIEW_ICONS, VIEW_DETAILS, VIEW_THUMBS, VIEW_FILMSTRIP };   /* ApexOS 2008: Thumbnails and Filmstrip, like XP */
 enum { SORT_NAME, SORT_DATE, SORT_TYPE, SORT_SIZE };
 
 typedef struct _ENTRY {
@@ -94,7 +94,7 @@ typedef struct _EXPLORER {
     BOOLEAN AddrEditing;                    /* typing in the Address bar */
     SH_EDIT Addr;
     RECT LinkRect;                          /* the Web View's "Show Files" */
-    RECT TaskRect[12];                      /* ApexOS 2003: the task pane's links, and what each does */
+    RECT TaskRect[12];                      /* ApexOS 2008: the task pane's links, and what each does */
     UCHAR TaskCmd[12];
     int TaskCount;
     LONG Selected, Anchor, Scroll;          /* Selected: the focused item; Scroll: first visible row */
@@ -789,7 +789,7 @@ static VOID ZipCopyDone(PVOID Ctx, NTSTATUS St)
 static VOID ClipSelected(BOOLEAN Cut)
 {
     if (Ex->InZip) {
-        if (Cut) { ShErrorBox(Ex->W, "ApexOS 2003", "Items in a compressed folder can't be cut. Use Copy, or Extract All."); return; }
+        if (Cut) { ShErrorBox(Ex->W, "ApexOS 2008", "Items in a compressed folder can't be cut. Use Copy, or Extract All."); return; }
         static CHAR names[FO_MAX_ITEMS][260];
         PCSTR p[FO_MAX_ITEMS];
         ULONG n = ZipSelNames(names, p, FO_MAX_ITEMS);
@@ -809,7 +809,7 @@ static VOID ClipSelected(BOOLEAN Cut)
     ULONG n = SelPaths(buf, p, FO_MAX_ITEMS);
     if (!n) return;
     if (Cut && OnCd()) {
-        ShErrorBox(Ex->W, "ApexOS 2003", "Items on a CD can't be moved, because the disc is read-only. Use Copy instead.");
+        ShErrorBox(Ex->W, "ApexOS 2008", "Items on a CD can't be moved, because the disc is read-only. Use Copy instead.");
         return;
     }
     ShFileClipboardSet(p, n, Cut);
@@ -1039,7 +1039,7 @@ static VOID Px(PSURFACE s, LONG x, LONG y, LONG w, LONG h, ULONG Color, BOOLEAN 
     if (!En) { GdiFillRect(s, MakeRect(x + 1, y + 1, w, h), RGB(255, 255, 255)); Color = SHADOW; }
     GdiFillRect(s, MakeRect(x, y, w, h), Color);
 }
-/* ApexOS 2003 (Kid's Toy): XP's toolbar pictures - round green buttons with white arrows, a folder with a green
+/* ApexOS 2008 (Kid's Toy): XP's toolbar pictures - round green buttons with white arrows, a folder with a green
    arrow out of it; grey when they can't be used */
 static VOID LunaArrow(PSURFACE s, LONG cx, LONG cy, int Dir, ULONG c)      /* Dir: 0 left, 1 right, 2 up */
 {
@@ -1154,7 +1154,7 @@ static VOID PaintCmdBar(PSHWINDOW w, PSURFACE s, RECT c)
         GdiFillRect(s, MakeRect(m.left + 7, m.top + 16, FontMeasure(Apxw.FontUi, (CHAR[]){ MenuNames[i][0], 0 }), 1), RGB(0, 0, 0));
     }
     RECT lg = MakeRect(c.right - 40, c.top, 40, MENU_H + TB_H);
-    if (ShStyle != STYLE_LUNA) GdiFillRect(s, lg, RGB(0, 0, 0));      /* (ApexOS 2003: the logo on its own, no box) */
+    if (ShStyle != STYLE_LUNA) GdiFillRect(s, lg, RGB(0, 0, 0));      /* (ApexOS 2008: the logo on its own, no box) */
     if (Apxw.Logo) GdiDrawImageScaled(s, Apxw.Logo, MakeRect(lg.left + 4, lg.top + (lg.bottom - lg.top - 32) / 2, 32, 32), 255);
     EtchedH(s, c.left, c.top + MENU_H - 1, c.right - c.left - 40);
     /* the Standard Buttons: flat, raised under the pointer, sunken when pressed */
@@ -1285,7 +1285,7 @@ static VOID PaintPie(PSURFACE s, LONG cx, LONG cy, LONG R, ULONGLONG Used, ULONG
 }
 
 /* the Web View panel: the folder's name over a band of the Apex colours, then about the selection */
-/* ------------------------------------------------------------ ApexOS 2003: XP's task pane */
+/* ------------------------------------------------------------ ApexOS 2008: XP's task pane */
 enum { TK_NEWFOLDER = 1, TK_RENAME, TK_MOVE, TK_COPY, TK_DELETE, TK_SYSINFO, TK_ADDREMOVE, TK_SETTING, TK_COMPUTER, TK_DOCS,
        TK_PICS, TK_CPANEL, TK_UP, TK_NETWORK, TK_SHOWFILES, TK_EXTRACT };
 static VOID TaskBoxHead(PSURFACE s, RECT r, PCSTR Title)
@@ -1959,7 +1959,7 @@ static VOID FoClick(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
         else {                                          /* Windows 2000 asks first */
             static PCSTR const yn[] = { "Yes", "No" };
             ShMessageBox(w, "Warning", "You have chosen to display protected operating system files (files labeled System and Hidden) "
-                         "in Apex Explorer. These files are required to start and run ApexOS 2003. Deleting or editing them can make your "
+                         "in Apex Explorer. These files are required to start and run ApexOS 2008. Deleting or editing them can make your "
                          "computer inoperable.\n\nAre you sure you want to display these files?", MB_ICON_WARNING, yn, 2, 1, 1, FoSuperAnswer, NULL);
         }
     }
@@ -2014,7 +2014,7 @@ static VOID GoAddress(VOID)
     HANDLE h;
     if (NT_SUCCESS(ZwOpenFile(&h, p, FILE_DIRECTORY_FILE))) { ZwClose(h); Navigate(p, TRUE); return; }
     CHAR m[360];
-    _snprintf(m, sizeof(m), "ApexOS 2003 cannot find '%s'. Make sure the path or Internet address is correct.", t);
+    _snprintf(m, sizeof(m), "ApexOS 2008 cannot find '%s'. Make sure the path or Internet address is correct.", t);
     ShErrorBox(Ex->W, t, m);
 }
 
@@ -2079,7 +2079,7 @@ static VOID ShowMenuBar(PSHWINDOW w, RECT c, int i)
         m[k++] = (SH_MENU_ITEM){ "Folder Options...", CM_FOLDEROPTS };
         break;
     default:                                                    /* Help */
-        m[k++] = (SH_MENU_ITEM){ "About ApexOS 2003", CM_ABOUT };
+        m[k++] = (SH_MENU_ITEM){ "About ApexOS 2008", CM_ABOUT };
         break;
     }
     RECT r = MenuRect(c, i);
@@ -2444,7 +2444,7 @@ static VOID Tick(PSHWINDOW w)
         } else {
             CHAR m[200], why[96];
             ShStatusText(InitResult, why, sizeof(why));
-            _snprintf(m, sizeof(m), "ApexOS 2003 couldn't set up the disk.\n\n%s", why);
+            _snprintf(m, sizeof(m), "ApexOS 2008 couldn't set up the disk.\n\n%s", why);
             ShErrorBox(Ex->W, "Disk Setup", m);
         }
     }
@@ -2600,7 +2600,7 @@ static VOID ContextMenu(PSHWINDOW w, int id, LONG x, LONG y)
         ULONG k = 0;
         static SH_MENU_ITEM sendm[2];
         sendm[0] = (SH_MENU_ITEM){ "Compressed (zipped) folder", CM_SENDZIP };
-        sendm[1] = (SH_MENU_ITEM){ "CD Drive", CM_SENDCD };          /* ApexOS 2003: to the CD Writing Wizard */
+        sendm[1] = (SH_MENU_ITEM){ "CD Drive", CM_SENDCD };          /* ApexOS 2008: to the CD Writing Wizard */
         if (n && Ex->InZip) {
             ENTRY *e = &Ex->Entries[Ex->Selected];
             BOOLEAN one = n == 1;

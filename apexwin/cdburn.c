@@ -1,5 +1,5 @@
 /*
- * cdburn.c - ApexOS 2003's CD writing, like XP's: send files to the CD (Explorer's Send to > CD Drive) and
+ * cdburn.c - ApexOS 2008's CD writing, like XP's: send files to the CD (Explorer's Send to > CD Drive) and
  * they wait in a staging folder ("Files Ready to Be Written to the CD") until the CD Writing Wizard writes
  * them. The wizard names the CD and makes it: an ISO 9660 disc with Joliet long names, the format every CD
  * drive reads. This computer's CD drive (in VirtualBox, and the drives ApexOS knows) can't record, so the
@@ -288,7 +288,7 @@ static VOID Descriptor(PUCHAR d, BOOLEAN J, ULONG Total, ULONG PtSize, ULONG PtL
     Record(d + 156, J ? Nodes[0].JLba : Nodes[0].Lba, (J ? Nodes[0].JSectors : Nodes[0].Sectors) * SECTOR, TRUE, &z, 1);
     for (int i = 190; i < 813; i += J ? 2 : 1) { if (J) { d[i] = 0; d[i + 1] = ' '; } else d[i] = ' '; }   /* the other names: blank */
     if (J) memset(d + 702, 0, 111);
-    static const char app[] = "APEXOS 2003 CD WRITING WIZARD";
+    static const char app[] = "APEXOS 2008 CD WRITING WIZARD";
     if (!J) memcpy(d + 574, app, sizeof(app) - 1);
     VolDate(d + 813); VolDate(d + 830);
     memcpy(d + 847, "0000000000000000", 16); memcpy(d + 864, "0000000000000000", 16);

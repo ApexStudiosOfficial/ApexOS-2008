@@ -1,4 +1,4 @@
-"""oobemusic.py - the ApexOS 2003 OOBE's music (our own): a soft, welcoming loop.
+"""oobemusic.py - the ApexOS 2008 OOBE's music (our own): a soft, welcoming loop.
 
 F major at 72 beats a minute, eight bars round I - vi - IV - V, twice through with the melody's answer the
 second time: warm pads, a music-box arpeggio and a gentle bell tune, with a little room on it. The end runs

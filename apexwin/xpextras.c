@@ -1,10 +1,10 @@
 /*
- * xpextras.c - ApexOS 2003's XP-era extras:
+ * xpextras.c - ApexOS 2008's XP-era extras:
  *
  *   Apex Update (wuapp.exe)          checks for updates over the Internet, like Windows Update
  *   Security Center (wscui.cpl)      XP SP2's: the firewall, Automatic Updates and virus protection at a glance
  *   Help and Support (helpctr.exe)   XP's blue Help and Support Center: topics, tasks and articles
- *   Tour (tourstart.exe)             "Take a tour of ApexOS 2003", offered in a balloon the first time you log on
+ *   Tour (tourstart.exe)             "Take a tour of ApexOS 2008", offered in a balloon the first time you log on
  *
  * XpInternetTest() (also used by the OOBE) tells whether the Internet can be reached: an address from DHCP,
  * then a small web request.
@@ -93,7 +93,7 @@ static RECT AuAutoRect(RECT c) { return MakeRect(c.left + 40, c.bottom - 34, 300
 static VOID AuPaint(PSHWINDOW w, PSURFACE s, RECT c)
 {
     GdiFillRect(s, c, WHITE);
-    Banner(s, c, 70, "Apex Update", "Keep ApexOS 2003 up to date");
+    Banner(s, c, 70, "Apex Update", "Keep ApexOS 2008 up to date");
     LONG x = c.left + 40, y = c.top + 110;
     switch (AuState) {
     case 0:
@@ -116,7 +116,7 @@ static VOID AuPaint(PSHWINDOW w, PSURFACE s, RECT c)
     case 2:
         FontDraw(s, Apxw.FontUiBold, x, y, "Your computer is up to date", RGB(30, 120, 30));
         ShDrawWrapped(s, Apxw.FontUi, x, y + 24, c.right - c.left - 80,
-                      "There are no high-priority updates for ApexOS 2003 at this time. Apex Update checks again automatically.", BLACK, 3);
+                      "There are no high-priority updates for ApexOS 2008 at this time. Apex Update checks again automatically.", BLACK, 3);
         break;
     case 3:
         FontDraw(s, Apxw.FontUiBold, x, y, "Apex Update can't connect to the Internet", RGB(170, 40, 20));
@@ -245,8 +245,8 @@ static VOID ScTick(PSHWINDOW w)
 enum { HC_TOPIC = EL_FIRST, HC_TASK = EL_FIRST + 30, HC_HOME = EL_FIRST + 40, HC_BACK };
 static int HcArticle = -1;
 static const struct { PCSTR Title; PAPXIMAGE *Icon; PCSTR Text; } Topics[] = {
-    { "What's new in ApexOS 2003", &ShIcons.Pc,
-      "ApexOS 2003 brings the Kid's Toy look: matte blue plastic title bars, a new Start menu with Internet and E-mail at the top, "
+    { "What's new in ApexOS 2008", &ShIcons.Pc,
+      "ApexOS 2008 brings the Kid's Toy look: matte blue plastic title bars, a new Start menu with Internet and E-mail at the top, "
       "and your most-used programs under them.\n\nControl Panel opens in Category View, Explorer shows the tasks you can do on its "
       "left, similar taskbar buttons group together, and Thundershock 6 blocks pop-up windows." },
     { "Music, video, games, and photos", &ShIcons.Media,
@@ -264,7 +264,7 @@ static const struct { PCSTR Title; PAPXIMAGE *Icon; PCSTR Text; } Topics[] = {
       "Magnifier shows a bigger copy of what's under the pointer across the top of the screen. The On-Screen Keyboard lets "
       "you type with the mouse. Both are in All Programs > Accessories > Accessibility." },
     { "Printing and faxing", &ShIcons.Printer,
-      "Printers and Faxes, on the Start menu, shows your printers. ApexOS 2003 can print to a PDF file as well." },
+      "Printers and Faxes, on the Start menu, shows your printers. ApexOS 2008 can print to a PDF file as well." },
     { "Performance and maintenance", &ShIcons.Admin,
       "Disk Management, Event Viewer and the other Administrative Tools are in Control Panel > Performance and Maintenance. "
       "System Restore can take your computer back to how it was earlier." },
@@ -273,7 +273,7 @@ static const struct { PCSTR Title; PAPXIMAGE *Icon; PCSTR Text; } Topics[] = {
       "protect your computer." },
     { "Fixing a problem", &ShIcons.MbQuestion,
       "If a program stops responding, press Ctrl+Alt+Delete to open Task Manager and end it. If your computer won't start "
-      "properly, start it from the ApexOS 2003 disc and choose Repair." },
+      "properly, start it from the ApexOS 2008 disc and choose Repair." },
 };
 #define TOPICS ((int)ARRAYSIZE(Topics))
 static PCSTR const Tasks[4] = { "Keep your computer up-to-date with Apex Update", "Find compatible hardware and software",
@@ -299,7 +299,7 @@ static VOID HcPaint(PSHWINDOW w, PSURFACE s, RECT c)
     GdiGradientRect(s, hd, RGB(60, 120, 220), RGB(30, 80, 190));
     if (Apxw.Logo) GdiDrawImageScaled(s, Apxw.Logo, MakeRect(hd.left + 14, hd.top + 10, 40, 40), 255);
     FontDraw(s, Apxw.FontDisplay, hd.left + 64, hd.top + 38, "Help and Support Center", WHITE);
-    FontDraw(s, Apxw.FontUi, hd.right - 160, hd.top + 36, "ApexOS 2003", RGB(210, 224, 255));
+    FontDraw(s, Apxw.FontUi, hd.right - 160, hd.top + 36, "ApexOS 2008", RGB(210, 224, 255));
     if (HcArticle >= 0 && HcArticle < TOPICS) {
         LONG x = c.left + 30, y = hd.bottom + 40;
         if (*Topics[HcArticle].Icon) GdiDrawImageScaled(s, *Topics[HcArticle].Icon, MakeRect(x, y - 28, 32, 32), 255);
@@ -360,7 +360,7 @@ static VOID HcOpened(PSHWINDOW w) { UNREFERENCED_PARAMETER(w); HcArticle = -1; }
 enum { TR_BACK = EL_FIRST, TR_NEXT, TR_CLOSE };
 static int Slide;
 static const struct { PCSTR Title; PCSTR Text; PAPXIMAGE *Icon; } Slides[] = {
-    { "Welcome to ApexOS 2003", "Take a few minutes to see what's new. Click Next to begin, or Close to start using your computer.", NULL },
+    { "Welcome to ApexOS 2008", "Take a few minutes to see what's new. Click Next to begin, or Close to start using your computer.", NULL },
     { "The Start menu", "Click start, at the bottom left, to open the Start menu. Internet and E-mail are at the top, your most-used "
       "programs below them, and My Documents, My Computer and Control Panel on the right. All Programs lists everything.", &ShIcons.Taskbar },
     { "Your desktop and taskbar", "Each open window has a button on the taskbar. When the taskbar fills up, the windows of one program share "
@@ -369,7 +369,7 @@ static const struct { PCSTR Title; PCSTR Text; PAPXIMAGE *Icon; } Slides[] = {
       "show what you can do: make a new folder, copy, move or delete.", &ShIcons.FDocuments },
     { "The Internet", "Apex Thundershock 6 takes you to the Web, and blocks pop-up windows you didn't ask for.", &ShIcons.Browser },
     { "Staying safe", "Security Center shows whether your firewall, Automatic Updates and virus protection are on. Keep all three on.", &ShIcons.Shield },
-    { "Have fun!", "That's the tour. Enjoy ApexOS 2003! You can take it again any time from All Programs > Accessories.", NULL },
+    { "Have fun!", "That's the tour. Enjoy ApexOS 2008! You can take it again any time from All Programs > Accessories.", NULL },
 };
 #define SLIDES ((int)ARRAYSIZE(Slides))
 static RECT TrBtn(RECT c, int id) { return MakeRect(c.right - 20 - (TR_CLOSE - id + 1) * 96, c.bottom - 46, 88, 28); }
@@ -428,7 +428,7 @@ VOID XpAfterLogon(VOID)
     if (NT_SUCCESS(IoReadWholeFile(L"C:\\ApexOS\\TOUR.INI", &d, &n))) { ExFreePool(d); return; }
     static CHAR done[] = "[Tour]\r\nOffered=1\r\n";
     if (!NT_SUCCESS(IoWriteWholeFile(L"C:\\ApexOS\\TOUR.INI", done, sizeof(done) - 1))) return;   /* (from the disc: not offered) */
-    ShNotifyAction("Take a tour of ApexOS 2003", "To learn about the exciting new features in ApexOS 2003, click here.", "tourstart.exe");
+    ShNotifyAction("Take a tour of ApexOS 2008", "To learn about the exciting new features in ApexOS 2008, click here.", "tourstart.exe");
 }
 
 /* ------------------------------------------------------------ */
@@ -461,7 +461,7 @@ VOID XpExtrasInitialize(VOID)
     w->Paint = HcPaint; w->HitTest = HcHit; w->Click = HcClick; w->Key = HcKey; w->Opened = HcOpened;
     ShRegisterWindow(w);
     w = &TourWindow;
-    Setup(w, "ApexOS 2003 Tour", ShIcons.Pc16, 640, 420);
+    Setup(w, "ApexOS 2008 Tour", ShIcons.Pc16, 640, 420);
     w->FixedSize = TRUE;
     w->Paint = TrPaint; w->HitTest = TrHit; w->Click = TrClick; w->Key = TrKey; w->Opened = TrOpened;
     ShRegisterWindow(w);

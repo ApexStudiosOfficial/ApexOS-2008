@@ -1455,7 +1455,7 @@ def make_icons(root):
              # Apex99: the applets that had none of their own
              ('KEYBD', 'KEYB16'), ('FONTS', 'FONTS16'), ('PRINTER', 'PRNT16'), ('GAMECTL', 'GAME16'), ('HARDWR', 'HARD16'),
              ('MAIL', 'MAIL16'), ('THEMES', 'THEM16'), ('SYSTEM', 'SYST16'), ('FOLDOPT', 'FOPT16')]
-    # ApexOS 2003: the base icons are XP's style (xpicons.py, Kid's Toy's); the W2K sets (Classic Y2K's) are
+    # ApexOS 2008: the base icons are XP's style (xpicons.py, Kid's Toy's); the W2K sets (Classic Y2K's) are
     # still Apex99's drawings (w2kicons.py)
     import xpicons
     def both(name, size, leaf):
@@ -2014,13 +2014,14 @@ def make_bubble(out, R=80):
 
 def make_user_pictures(root):
     """twenty account pictures (assets/userpics, square photos) -> USER1..20.AIM, 128x128 with rounded corners"""
-    # ApexOS 2003: seventeen pictures drawn by tools/userpics2003.py (the drip first: everyone's to start with)
-    import userpics2003
+    # ApexOS 2008: the photos from Apex26, as Vista's were photos (the dog first: everyone's to start with)
+    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'userpics')
+    files = sorted(f for f in os.listdir(src) if f.lower().endswith('.jpg'))
     N = 512
     m = Image.new('L', (N, N), 0)
     ImageDraw.Draw(m).rounded_rectangle([0, 0, N - 1, N - 1], radius=48, fill=255)
-    for i, im in enumerate(userpics2003.pictures()):
-        im = im.convert('RGB').resize((N, N), Image.LANCZOS).convert('RGBA')
+    for i, f in enumerate(files):
+        im = Image.open(os.path.join(src, f)).convert('RGB').resize((N, N), Image.LANCZOS).convert('RGBA')
         im.putalpha(m)
         _finish_icon(im, 128, os.path.join(root, 'USER%d.AIM' % (i + 1)))
 
@@ -2153,7 +2154,7 @@ def main():
     import mkschemes
     mkschemes.halve_rate(p('APEX', 'MEDIA', 'STARTUP.WAV'))
     make_click(p('APEX', 'MEDIA', 'CLICK.WAV'))
-    import oobemusic                                # ApexOS 2003: the OOBE's music
+    import oobemusic                                # ApexOS 2008: the OOBE's music
     oobemusic.make(p('APEX', 'MEDIA', 'OOBE.WAV'))
     import mksounds, tempfile
     chime = os.path.join(tempfile.mkdtemp(), 'CHIME.WAV')

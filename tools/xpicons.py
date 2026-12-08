@@ -1,4 +1,4 @@
-"""xpicons.py - ApexOS 2003's icons, drawn in the manner of Windows XP's (its own drawings, not XP's): friendly,
+"""xpicons.py - ApexOS 2008's icons, drawn in the manner of Windows XP's (its own drawings, not XP's): friendly,
 rounded objects seen a little from above, soft gradients lit from the top left, a thin outline a shade darker than
 each part (never black), a gentle sheen near the top, and a soft shadow falling down and to the right.
 

@@ -11,7 +11,7 @@
  *  War       you and the computer split the deck; each turns up a card, the higher takes both. A tie is
  *            war: three face down and one up, the higher takes the lot. Whoever ends with all 52 wins.
  *
- * ApexOS 2003 adds Spider Solitaire and Hearts, the way XP did.
+ * ApexOS 2008 adds Spider Solitaire and Hearts, the way XP did.
  */
 #include "shell.h"
 
@@ -297,7 +297,7 @@ static VOID FcCommand(PSHWINDOW w, int Cmd)
                          "Each free cell (top left) holds one card; any card can go into an empty column.\n\n"
                          "Several cards in order move at once when there are enough free cells and empty columns. "
                          "Double-click a card to send it to a free cell."); return;
-    case FCM_ABOUT: GmInfo(w, "About FreeCell", "FreeCell\nfrom the Apex Entertainment Pack, for ApexOS 2003\n\nCopyright (C) 1999 ApexSoft"); return;
+    case FCM_ABOUT: GmInfo(w, "About FreeCell", "FreeCell\nfrom the Apex Entertainment Pack, for ApexOS 2008\n\nCopyright (C) 1999 ApexSoft"); return;
     }
     ShInvalidateWindow(w);
 }
@@ -517,7 +517,7 @@ static VOID MjCommand(PSHWINDOW w, int Cmd)
     case MJM_HOW: GmInfo(w, "How to Play Mahjong", "Take all the tiles off the board in pairs.\n\nClick two tiles with the same picture to take them off. "
                          "A tile can come off when it's free: nothing on top of it, and no tile next to it on the left or on the right.\n\n"
                          "Hint (H) shows a pair that can come off; Shuffle mixes the tiles that are left."); return;
-    case MJM_ABOUT: GmInfo(w, "About Mahjong", "Mahjong\nfrom the Apex Entertainment Pack's Tile Garden, for ApexOS 2003\n\nCopyright (C) 1999 ApexSoft"); return;
+    case MJM_ABOUT: GmInfo(w, "About Mahjong", "Mahjong\nfrom the Apex Entertainment Pack's Tile Garden, for ApexOS 2008\n\nCopyright (C) 1999 ApexSoft"); return;
     }
     ShInvalidateWindow(w);
 }
@@ -680,7 +680,7 @@ static VOID WrCommand(PSHWINDOW w, int Cmd)
     case WRM_HOW: GmInfo(w, "How to Play War", "You and the computer each have half the deck. Click your deck: you each turn up a card, "
                          "and the higher card (aces are high) takes both.\n\nWhen the cards are the same, it's war: three cards each go face "
                          "down and the next ones up decide who takes them all.\n\nWhoever ends up with all 52 cards wins."); return;
-    case WRM_ABOUT: GmInfo(w, "About War", "War\nfrom the Apex Entertainment Pack, for ApexOS 2003\n\nCopyright (C) 1999 ApexSoft"); return;
+    case WRM_ABOUT: GmInfo(w, "About War", "War\nfrom the Apex Entertainment Pack, for ApexOS 2008\n\nCopyright (C) 1999 ApexSoft"); return;
     }
     ShInvalidateWindow(w);
 }
@@ -710,7 +710,7 @@ static VOID WrKey(PSHWINDOW w, PKEY_EVENT k)
 static VOID WrOpened(PSHWINDOW w) { UNREFERENCED_PARAMETER(w); WrDeal(); }
 
 /* ======================================================================== */
-/* ======================================================================== Spider Solitaire (ApexOS 2003)
+/* ======================================================================== Spider Solitaire (ApexOS 2008)
  * Two decks in ten columns (54 dealt, the top of each face up); the other 50 wait in the stock, dealt ten at a
  * time, one on every column. Move a card onto one a rank higher of any suit; a run of the same suit, in order,
  * moves together. A run from king to ace of one suit goes off the table. Take off all eight to win.
@@ -934,7 +934,7 @@ static VOID SpCommand(PSHWINDOW w, int Cmd)
                          "8, 7 and 6 of spades) move together. When you build a run from king down to ace in one suit, it "
                          "leaves the table.\n\nClick a card, then click the column it goes to. When you're stuck, click the "
                          "stock (bottom right) to deal a card onto every column. Press M for a hint."); return;
-    case SPM_ABOUT: GmInfo(w, "About Spider Solitaire", "Spider Solitaire\nfor ApexOS 2003\n\nCopyright (C) 2003 ApexSoft"); return;
+    case SPM_ABOUT: GmInfo(w, "About Spider Solitaire", "Spider Solitaire\nfor ApexOS 2008\n\nCopyright (C) 2003 ApexSoft"); return;
     }
     ShInvalidateWindow(w);
 }
@@ -978,7 +978,7 @@ static VOID SpKey(PSHWINDOW w, PKEY_EVENT k)
 }
 static VOID SpOpened(PSHWINDOW w) { UNREFERENCED_PARAMETER(w); SpDeal(1 + (ULONG)(KeQueryTickCount() % 32000)); }
 
-/* ======================================================================== Hearts (ApexOS 2003)
+/* ======================================================================== Hearts (ApexOS 2008)
  * You (south) and three computer players. Each hand starts by passing three cards (left, right, across, then
  * keep), and whoever has the 2 of clubs leads it. Follow suit if you can; the highest card of the suit led takes
  * the trick. Hearts can't be led until one has been played. Each heart costs a point, the queen of spades 13;
@@ -1242,7 +1242,7 @@ static VOID HtCommand(PSHWINDOW w, int Cmd)
                          "leads it. Follow suit if you can; if you can't, play anything. The highest card of the suit led takes "
                          "the trick. Hearts can't be led until one has been played.\n\nTake every heart and the queen of spades "
                          "(\"shooting the moon\") and everyone else gets 26. When someone reaches 100, the lowest score wins."); return;
-    case HTM_ABOUT: GmInfo(w, "About Hearts", "Hearts\nfor ApexOS 2003\n\nCopyright (C) 2003 ApexSoft"); return;
+    case HTM_ABOUT: GmInfo(w, "About Hearts", "Hearts\nfor ApexOS 2008\n\nCopyright (C) 2003 ApexSoft"); return;
     }
     ShInvalidateWindow(w);
 }
@@ -1323,7 +1323,7 @@ VOID Games99Initialize(VOID)
     GmWindow(w, "War", 600, 420);
     w->Paint = WrPaint; w->HitTest = WrHitTest; w->Click = WrClick; w->Key = WrKey; w->MenuCommand = WrCommand; w->Opened = WrOpened;
     ShRegisterWindow(w);
-    w = &SpiderWindow;                                    /* ApexOS 2003 */
+    w = &SpiderWindow;                                    /* ApexOS 2008 */
     GmWindow(w, "Spider Solitaire", 10 * CW + 9 * SP_GAP + 20, 470);
     w->Rect.left = 4; w->Rect.top = 4;
     w->Paint = SpPaint; w->HitTest = SpHitTest; w->Click = SpClick; w->Key = SpKey; w->MenuCommand = SpCommand; w->Opened = SpOpened;

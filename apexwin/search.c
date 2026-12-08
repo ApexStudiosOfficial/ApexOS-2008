@@ -1,5 +1,5 @@
 /*
- * search.c - ApexOS 2003's Search Companion (Search Results), like XP's: a blue pane down the left asks what
+ * search.c - ApexOS 2008's Search Companion (Search Results), like XP's: a blue pane down the left asks what
  * you're looking for and where, and the files found fill the list on the right. Keeping you company in the
  * pane is Hoot, our own little owl, who blinks, bobs and - while a search runs - peers about with a
  * magnifying glass.

@@ -15,7 +15,7 @@ usage: mkkeys.py                         the keys in docs/ProductKeys.txt (the s
        mkkeys.py EDITION ARCH [count]    more keys, e.g. mkkeys.py Ultimate x86-64 3
                                          (Office: mkkeys.py "Office Professional" x86 2)
        mkkeys.py check KEY...            which edition and architecture a key is for
-       mkkeys.py product NAME [count]    keys for a one-key product: salt "NAME:" (ApexOS 2003: "ApexOS 2003")
+       mkkeys.py product NAME [count]    keys for a one-key product: salt "NAME:" (ApexOS 2008: "ApexOS 2008")
 """
 import random, sys
 
@@ -65,7 +65,7 @@ def main():
             r = identify(k)
             print(k, "->", ("Apex %s (%s)" if r[0].startswith("Office ") else "ApexOS %s (%s)") % r if r else "not a key")
         return
-    if a and a[0] == "product":                 # one-product keys: mkkeys.py product "ApexOS 2003" [count]
+    if a and a[0] == "product":                 # one-product keys: mkkeys.py product "ApexOS 2008" [count]
         rng = random.Random()
         for _ in range(int(a[2]) if len(a) > 2 else 1):
             p = "".join(rng.choice(ALPHA) for _ in range(20))

@@ -90,7 +90,7 @@ $(B)/gen/bootfont.h: tools/mkbootfont.py
 	@mkdir -p $(dir $@)
 	$(PY) tools/mkbootfont.py $@
 
-$(B)/assets.stamp: tools/iconsets.py tools/w2kicons.py tools/xpicons.py tools/mkassets.py tools/mklogo.py tools/userpics2003.py tools/mkedwall.py tools/mksounds.py tools/mkschemes.py tools/mkwalls.py tools/mkmusic.py tools/oobemusic.py tools/assets/PIXEL.MP3 $(wildcard assets/wallpapers/*.jpg) $(wildcard assets/userpics/*.jpg) $(wildcard assets/pinball/*) $(wildcard assets/videos/*)
+$(B)/assets.stamp: tools/iconsets.py tools/w2kicons.py tools/xpicons.py tools/mkassets.py tools/mklogo.py tools/mkedwall.py tools/mksounds.py tools/mkschemes.py tools/mkwalls.py tools/mkmusic.py tools/oobemusic.py tools/assets/PIXEL.MP3 $(wildcard assets/wallpapers/*.jpg) $(wildcard assets/userpics/*.jpg) $(wildcard assets/pinball/*) $(wildcard assets/videos/*)
 	@mkdir -p $(B)/iso
 	rm -rf $(B)/iso/APEX/MEDIA/CALM $(B)/iso/APEX/MEDIA/RETRO
 	$(PY) tools/mkassets.py $(B)/iso
@@ -420,19 +420,20 @@ $(B)/ApexOS-Full-$(ARCH).iso: $(PX64_RT) $(PX64_FT) $(HOSTSETUP) $(B)/upgrade/SE
 	$(PY) tools/chkbootarea.py $(B)/iso
 	APEX_VOLID=APEXOS_M$(MILESTONE)_$(VOLARCH) $(PY) tools/mkiso.py $(B)/iso BOOT/APXLDR.BIN $@ --bootfiles $(BOOTFILES) --mbr $(B)/APXHYB.BIN --efi BOOT/EFIBOOT.IMG
 
-# ApexOS 2003 (the one disc): the system above, marked as ApexOS 2003 - one product, which the code underneath
-# calls Professional on x86. Setup takes ApexOS 2003 keys only (docs/ProductKeys.txt).
-$(B)/ApexOS2003.iso: $(B)/ApexOS-Full-$(ARCH).iso tools/mkotf.py $(wildcard assets/plus99/*.JPG)
-	rm -rf $(B)/iso-2003 && cp -r $(B)/iso $(B)/iso-2003
-	$(PY) tools/mkotf.py $(B)/iso-2003/APEX/FONTS
-	cp assets/plus99/*.JPG $(B)/iso-2003/APEX/WEB/
-	printf '[Edition]\r\nEdition=Professional\r\nArch=x86\r\nProduct=ApexOS 2003\r\n' > $(B)/iso-2003/APEX/EDITION.INI
-	rm -rf $(B)/iso-2003/APEX/WEB/EDITIONS $(B)/iso-2003/SETUP-WINDOWS.EXE $(B)/iso-2003/Setup-Linux
-	printf 'ApexSoft ApexOS 2003 installation disc\r\nStart the computer from this disc to install ApexOS 2003 on the hard disk.\r\nTo upgrade Apex97 or Apex99, run SETUP.EXE on this disc from its desktop.\r\n' > $(B)/iso-2003/README.TXT
-	APEX_VOLID=APEX2003 $(PY) tools/mkiso.py $(B)/iso-2003 BOOT/APXLDR.BIN $@ --bootfiles $(BOOTFILES) --mbr $(B)/APXHYB.BIN --efi BOOT/EFIBOOT.IMG
-	rm -rf $(B)/iso-2003
-apex2003: $(B)/ApexOS2003.iso
-apex99: apex2003
+# ApexOS 2008 (the one disc): the system above, marked as ApexOS 2008 - one product, which the code underneath
+# calls Professional on x86. Setup takes ApexOS 2008 keys only (docs/ProductKeys.txt).
+$(B)/ApexOS2008.iso: $(B)/ApexOS-Full-$(ARCH).iso tools/mkotf.py $(wildcard assets/plus99/*.JPG)
+	rm -rf $(B)/iso-2008 && cp -r $(B)/iso $(B)/iso-2008
+	$(PY) tools/mkotf.py $(B)/iso-2008/APEX/FONTS
+	cp assets/plus99/*.JPG $(B)/iso-2008/APEX/WEB/
+	printf '[Edition]\r\nEdition=Professional\r\nArch=x86\r\nProduct=ApexOS 2008\r\n' > $(B)/iso-2008/APEX/EDITION.INI
+	rm -rf $(B)/iso-2008/APEX/WEB/EDITIONS $(B)/iso-2008/SETUP-WINDOWS.EXE $(B)/iso-2008/Setup-Linux
+	printf 'ApexSoft ApexOS 2008 installation disc\r\nStart the computer from this disc to install ApexOS 2008 on the hard disk.\r\nTo upgrade Apex97 or Apex99, run SETUP.EXE on this disc from its desktop.\r\n' > $(B)/iso-2008/README.TXT
+	APEX_VOLID=APEX2008 $(PY) tools/mkiso.py $(B)/iso-2008 BOOT/APXLDR.BIN $@ --bootfiles $(BOOTFILES) --mbr $(B)/APXHYB.BIN --efi BOOT/EFIBOOT.IMG
+	rm -rf $(B)/iso-2008
+apex2008: $(B)/ApexOS2008.iso
+apex99: apex2008
+apex2003: apex2008
 .PHONY: apex99
 
 # The edition discs (Milestone 20): the same system, marked by \APEX\EDITION.INI, so Setup takes

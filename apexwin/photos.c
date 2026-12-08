@@ -1,5 +1,5 @@
 /*
- * photos.c - ApexOS 2003: the Picture and Fax Viewer (XP's look: the picture on white, a row of round
+ * photos.c - ApexOS 2008: the Picture and Fax Viewer (XP's look: the picture on white, a row of round
  * buttons along the bottom - Previous, Next, Best Fit, Actual Size, Slide Show, Zoom In and Out, Rotate both
  * ways, Delete, Edit). It began as ApexOS's Photos:
  *

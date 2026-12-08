@@ -134,7 +134,7 @@ def make_all(root, save_apxi):
     save_apxi(aero(40), os.path.join(s32, 'ORB.AIM'))
     save_apxi(aero(40, True), os.path.join(s32, 'ORBHOT.AIM'))
     save_apxi(aero(128), os.path.join(s32, 'ORBBIG.AIM'))
-    save_apxi(matte(128), os.path.join(s32, 'LOGO.AIM'))       # ApexOS 2003: the mark in matte plastic, like XP's flag
+    save_apxi(matte(128), os.path.join(s32, 'LOGO.AIM'))       # ApexOS 2008: the mark in matte plastic, like XP's flag
     fl = ((0x5F, 0xC8, 0xFF), (0x00, 0x5F, 0xD8))
     save_apxi(flat(48, grad=fl), os.path.join(logos, 'FLUENT.AIM'))
     save_apxi(flat(48, grad=((0x8A, 0xDA, 0xFF), (0x1A, 0x80, 0xF0))), os.path.join(logos, 'FLUENTH.AIM'))
@@ -187,7 +187,7 @@ def apex97(size=128):
 
 
 def matte(size=128, shadow=True):
-    """ApexOS 2003's logo: the four-piece mark moulded in matte plastic, like XP's flag is made of - softly rounded
+    """ApexOS 2008's logo: the four-piece mark moulded in matte plastic, like XP's flag is made of - softly rounded
        pieces lit from the top left with no shine, a gentle wave through them, a soft shadow under them and
        nothing behind (no box, no orb)"""
     from scipy import ndimage

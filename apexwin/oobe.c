@@ -1,7 +1,7 @@
 /*
- * ApexOS 2003 - the OOBE ("out-of-box experience")
+ * ApexOS 2008 - the OOBE ("out-of-box experience")
  *
- * The first time an installed ApexOS 2003 starts, before anyone has an account, it welcomes you the way XP's
+ * The first time an installed ApexOS 2008 starts, before anyone has an account, it welcomes you the way XP's
  * did, but in the Kid's Toy look of the login screen: the sky over the hills, the shelf along the top and one
  * big toy box in the middle that the pages turn in. Everything happens on this one screen; no window opens.
  *
@@ -87,7 +87,7 @@ static RECT PicRect(RECT c) { RECT b = BoxRect(c); return MakeRect(b.right - 40 
 static RECT RadioRect(RECT c, int i) { RECT b = BoxRect(c); return MakeRect(b.left + 40, b.top + 104 + i * 30, 360, 24); }
 static RECT MusicRect(RECT c) { return MakeRect(c.right - 150, c.bottom - 34, 136, 24); }
 
-static PCSTR const Titles[P_COUNT] = { "Welcome to ApexOS 2003", "Who will use this computer?", "Checking your connection",
+static PCSTR const Titles[P_COUNT] = { "Welcome to ApexOS 2008", "Who will use this computer?", "Checking your connection",
                                        "Help protect your computer", "Thank you!" };
 
 /* ------------------------------------------------------------ painting */
@@ -163,8 +163,8 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
         PAPXIMAGE logo = Apxw.Logo ? Apxw.Logo : Apxw.Orb;
         if (logo) GdiDrawImageScaled(s, logo, MakeRect(x, y - 6, 96, 96), 255);
         Para(s, x + 120, y + 4, mw - 120,
-             "Thanks for choosing ApexOS 2003! In the next few minutes we'll get your computer ready for you.\n"
-             "We'll make an account of your own, check your Internet connection, and see that ApexOS 2003 is "
+             "Thanks for choosing ApexOS 2008! In the next few minutes we'll get your computer ready for you.\n"
+             "We'll make an account of your own, check your Internet connection, and see that ApexOS 2008 is "
              "up to date.\n"
              "To go on, click Next or press Enter.", ink);
         break;
@@ -193,7 +193,7 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
     }
     case P_NETWORK:
         if (NetState <= 1) {
-            Para(s, x, y + 4, mw, "Please wait while ApexOS 2003 checks whether this computer can reach the Internet...", ink);
+            Para(s, x, y + 4, mw, "Please wait while ApexOS 2008 checks whether this computer can reach the Internet...", ink);
             ShToyBalls(s, b.left + (b.right - b.left) / 2, y + 110);
         } else {
             BOOLEAN ok = NetState == 2;
@@ -202,14 +202,14 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
             if (ok) Tick16(s, MakeRect(bb.left + 4, bb.top + 4, 20, 20));
             else FontDraw(s, Apxw.FontUiBold, bb.left + 12, bb.top + 20, "!", RGB(255, 255, 255));
             FontDraw(s, Apxw.FontUiBold, x + 42, y + 19, ok ? "You're connected to the Internet." : "This computer isn't connected to the Internet.", ink);
-            Para(s, x, y + 56, mw, ok ? "Good news: ApexOS 2003 can reach the Internet, so Apex Thundershock, e-mail and Apex Update "
+            Para(s, x, y + 56, mw, ok ? "Good news: ApexOS 2008 can reach the Internet, so Apex Thundershock, e-mail and Apex Update "
                                          "are ready to go."
                                        : "That's all right: you can connect later. Plug in a network cable, or open Network "
                                          "Connections in Control Panel, whenever you're ready.", ink);
         }
         break;
     case P_UPDATES: {
-        Para(s, x, y - 14, mw, "Automatic Updates downloads the latest fixes for ApexOS 2003 and puts them in for you.", ink);
+        Para(s, x, y - 14, mw, "Automatic Updates downloads the latest fixes for ApexOS 2008 and puts them in for you.", ink);
         static PCSTR const opts[2] = { "Turn on Automatic Updates (recommended)", "Not right now" };
         for (int i = 0; i < 2; i++) {
             RECT r = RadioRect(c, i);
@@ -229,7 +229,7 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
             RECT bb = MakeRect(x, uy - 12, 22, 22);
             ShToyBubble(s, bb, ShToyColors[1], FALSE);
             Tick16(s, MakeRect(bb.left + 1, bb.top + 1, 20, 20));
-            FontDraw(s, Apxw.FontUiBold, x + 32, uy + 4, "ApexOS 2003 is up to date.", ink);
+            FontDraw(s, Apxw.FontUiBold, x + 32, uy + 4, "ApexOS 2008 is up to date.", ink);
         } else if (st == 3) Para(s, x, uy, mw, "Apex Update couldn't reach its server just now. It will try again later.", soft);
         break;
     }
@@ -238,10 +238,10 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
         ShToyBubble(s, MakeRect(x + 26, y + 10, 16, 16), ShToyColors[1], FALSE);
         ShToyBubble(s, MakeRect(x + 46, y - 2, 18, 18), ShToyColors[2], FALSE);
         CHAR t[200];
-        _snprintf(t, sizeof(t), "That's it, %s! ApexOS 2003 is ready for you.", NameEdit.Text);
+        _snprintf(t, sizeof(t), "That's it, %s! ApexOS 2008 is ready for you.", NameEdit.Text);
         FontDraw(s, Apxw.FontUiBold, x + 80, y + 18, t, ink);
         Para(s, x, y + 56, mw,
-             "Thank you for choosing ApexOS 2003. We hope you have lots of fun with it.\n"
+             "Thank you for choosing ApexOS 2008. We hope you have lots of fun with it.\n"
              "To start using your computer, click Finish. You'll see your account on the Welcome screen: click it to "
              "sign in.", ink);
         if (Finishing) ShToyBalls(s, b.left + (b.right - b.left) / 2, b.bottom - 90);
@@ -293,7 +293,7 @@ static VOID ComputerName(PCHAR Out, ULONG Size)
         if (ch >= 'a' && ch <= 'z') ch -= 32;
         if ((ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9')) Out[n++] = ch;
     }
-    if (!n) { strncpy(Out, "APEX2003", Size - 4); n = (ULONG)strlen(Out); }
+    if (!n) { strncpy(Out, "APEX2008", Size - 4); n = (ULONG)strlen(Out); }
     strcpy(Out + n, "-PC");
 }
 
@@ -306,7 +306,7 @@ static BOOLEAN AccountOk(VOID)
     ULONG lead = 0;
     while (NameEdit.Text[lead] == ' ') lead++;
     if (lead) { CHAR t[260]; strcpy(t, NameEdit.Text + lead); ShEditSet(&NameEdit, t, FALSE); }
-    if (!NameEdit.Len) { strcpy(Msg, "Type your name, so ApexOS 2003 knows what to call you."); Focus = F_NAME; return FALSE; }
+    if (!NameEdit.Len) { strcpy(Msg, "Type your name, so ApexOS 2008 knows what to call you."); Focus = F_NAME; return FALSE; }
     if (!ShValidAccountName(NameEdit.Text, why, sizeof(why))) { strncpy(Msg, why, sizeof(Msg) - 1); Focus = F_NAME; return FALSE; }
     if (strcmp(PwEdit.Text, Pw2Edit.Text)) { strcpy(Msg, "The two passwords aren't the same. Type the same password in both boxes."); Focus = F_PW2; return FALSE; }
     return TRUE;
@@ -423,7 +423,7 @@ static BOOLEAN QueryClose(PSHWINDOW w) { UNREFERENCED_PARAMETER(w); return FALSE
 VOID OobeBegin(VOID)
 {
     SHWINDOW *t = &OobeWindow;
-    t->Title = "Welcome to ApexOS 2003";
+    t->Title = "Welcome to ApexOS 2008";
     t->Rect = MakeRect(0, 0, Apxw.Width, Apxw.Height);
     t->Frameless = TRUE;
     t->FixedSize = TRUE;

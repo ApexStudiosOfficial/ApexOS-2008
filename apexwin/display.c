@@ -20,7 +20,7 @@ static SHWINDOW KeepWindow;
 #define WHITE  RGB(255, 255, 255)
 #define SHADOW RGB(128, 128, 128)
 
-/* ApexOS 2003: XP's tabs - Themes first, then Desktop, Screen Saver, Appearance and Settings */
+/* ApexOS 2008: XP's tabs - Themes first, then Desktop, Screen Saver, Appearance and Settings */
 enum { P_THEMES, P_BACK, P_SAVER, P_COLORS, P_SETTINGS, P_COUNT, P_PLUS };
 static PCSTR const TabNames[P_COUNT] = { "Themes", "Desktop", "Screen Saver", "Appearance", "Settings" };
 
@@ -32,7 +32,7 @@ enum {
     DS_SCHEME, DS_ITEM, DS_SWATCH,          /* DS_SWATCH + colour */
     DS_DEPTH = EL_FIRST + 60, DS_AREA,
     DS_ANIM, DS_FOLLOW, DS_3D,
-    DS_THEME, DS_WINSTYLE, DS_XPSCHEME, DS_CLEARTYPE,    /* ApexOS 2003: Themes' theme, Appearance's "Windows and buttons" and "Color scheme" */
+    DS_THEME, DS_WINSTYLE, DS_XPSCHEME, DS_CLEARTYPE,    /* ApexOS 2008: Themes' theme, Appearance's "Windows and buttons" and "Color scheme" */
     CMD_THEME = 700, CMD_WINSTYLE = 760, CMD_XPSCHEME = 770,
     CMD_RES = 100, CMD_DEPTH = 200, CMD_POS = 600, CMD_SAVER = 620, CMD_SCHEME = 640, CMD_ITEM = 680,
 };
@@ -155,7 +155,7 @@ static VOID BrowseDone(PVOID Ctx, PCWSTR Path)
     BOOLEAN ok = NT_SUCCESS(IoReadWholeFile(Path, &data, &size));
     if (ok) { ok = ImgBitmapSize(data, size, &pw, &ph); ExFreePool(data); }
     if (!ok) {
-        ShErrorBox(&DisplayWindow, "Display Properties", "ApexOS 2003 can't show this picture.\n\nPictures must be BMP, PNG, JPG or GIF files.");
+        ShErrorBox(&DisplayWindow, "Display Properties", "ApexOS 2008 can't show this picture.\n\nPictures must be BMP, PNG, JPG or GIF files.");
         return;
     }
     ShAppearance.WallColor = DeskColor() & 0xFFFFFF;
@@ -340,7 +340,7 @@ static PCSTR AreaText(VOID)
     return b;
 }
 
-/* ------------------------------------------------------------ ApexOS 2003: Themes, and XP's Appearance */
+/* ------------------------------------------------------------ ApexOS 2008: Themes, and XP's Appearance */
 static RECT ThemeComboRect(RECT c) { RECT p = PageRect(c); return MakeRect(p.left + 12, p.top + 44, p.right - p.left - 24, 21); }
 static RECT WinStyleRect(RECT c) { RECT p = PageRect(c); return MakeRect(p.left + 12, p.top + 214, 220, 21); }
 static RECT XpSchemeRect(RECT c) { RECT p = PageRect(c); return MakeRect(p.left + 12, p.top + 264, 220, 21); }
@@ -490,8 +490,8 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
         PCSTR at = AreaText();
         LONG tw = FontMeasure(Apxw.FontUi, at);
         FontDraw(s, Apxw.FontUi, (g.left + g.right - tw) / 2, ar.bottom + 18, at, BLACK);
-        PCSTR note = Modes.AtStartup ? "This display changes its screen area when ApexOS 2003 starts: pick one, then restart."
-                   : !Modes.CanChange ? "This display adapter can't change its screen area while ApexOS 2003 is running." : NULL;
+        PCSTR note = Modes.AtStartup ? "This display changes its screen area when ApexOS 2008 starts: pick one, then restart."
+                   : !Modes.CanChange ? "This display adapter can't change its screen area while ApexOS 2008 is running." : NULL;
         CHAR follow[64];
         BOOLEAN ga = ShProductInstalled("Apex Guest Additions");
         _snprintf(follow, sizeof(follow), ga ? "Follow the size of the %s window" : "Follow the %s window (needs Guest Additions)", VidHostName());
@@ -606,7 +606,7 @@ static VOID ApplyMode(BOOLEAN Close)
         }
         static PCSTR const b[] = { "Restart Now", "Restart Later" };
         CHAR m[260];
-        _snprintf(m, sizeof(m), "This display switches resolution when the computer starts. ApexOS 2003 will start at %u \xC3\x97 %u "
+        _snprintf(m, sizeof(m), "This display switches resolution when the computer starts. ApexOS 2008 will start at %u \xC3\x97 %u "
                   "next time.\n\nRestart now?", w, h);
         ShMessageBox(&DisplayWindow, "Display Properties", m, MB_ICON_QUESTION, b, 2, 0, 1, RestartAnswer, Close ? (PVOID)1 : NULL);
         return;
@@ -673,7 +673,7 @@ static VOID Toggle3d(PSHWINDOW w)
         else if (Svga3dDx11Only)
             _snprintf(m, sizeof(m), "The desktop can't use 3D acceleration in this VirtualBox.\n\n%s (VirtualBox 7 on a Windows "
                       "host draws 3D only through its DirectX 11 back end).\n\nNothing is wrong: the desktop and games work "
-                      "the same without it, drawn by ApexOS 2003.", Vid3dStatus() + 5);
+                      "the same without it, drawn by ApexOS 2008.", Vid3dStatus() + 5);
         else
             _snprintf(m, sizeof(m), "The desktop can't use 3D acceleration.\n\n%s.\n\nIn VirtualBox: Settings > Display > Screen, "
                       "Graphics Controller VMSVGA or VBoxSVGA, and tick Enable 3D Acceleration. In QEMU: -device virtio-vga-gl.",

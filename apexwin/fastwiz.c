@@ -1,5 +1,5 @@
 /*
- * fastwiz.c - ApexOS 2003's Files and Settings Transfer Wizard, like XP's: on the old computer it collects
+ * fastwiz.c - ApexOS 2008's Files and Settings Transfer Wizard, like XP's: on the old computer it collects
  * your documents, desktop, favorites and display settings into a folder (a floppy, a removable drive, or any
  * folder: a shared one, say); on the new computer it puts them back into your account. A Classic wizard
  * window (Windows 2000's look), driven by the mouse or the keyboard: Up and Down choose, Enter goes on, Esc

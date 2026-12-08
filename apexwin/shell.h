@@ -95,13 +95,14 @@ typedef struct _APX_THEME {
     UCHAR Look;                 /* LOOK_*: a variation on its family's drawing */
     BOOLEAN Plus;               /* only once Apex Plus has installed its themes */
     UCHAR Title2[3];            /* Apex99: the far end of the title bar's fade (0,0,0: sky blue) */
+    BOOLEAN Basic;              /* ApexOS 2008: Vista's Basic look - Aero's shapes, opaque, no glass */
 } APX_THEME;
 extern ULONG ShY2kFace, ShY2kTitle, ShY2kTitle2, ShY2kHot;   /* Apex99: the current theme's Classic Y2K colours */
 enum { LOOK_NONE, LOOK_AQUA, LOOK_LIQUID, LOOK_Y2K, LOOK_80S, LOOK_PLEX, LOOK_SLATE, LOOK_JADE, LOOK_METRO10,
        LOOK_GLASSCORE, LOOK_MAC84, LOOK_MAC99 };   /* the last three: Apex Plus, Milestone 39 */
 extern ULONG ShLook;
 extern ULONG ShColorDepth;      /* Apex99: 2, 16, 256, 24 or 32 (depth.c) */
-extern BOOLEAN ShSetup16;       /* ApexOS 2003: Setup in 16 colours (from the disc), not the GUI Setup or the OOBE */
+extern BOOLEAN ShSetup16;       /* ApexOS 2008: Setup in 16 colours (from the disc), not the GUI Setup or the OOBE */
 extern ULONG ShDepthOverride;   /* Apex99: 16 for the boot screen and Setup, else 0 (depth.c) */
 #define SH_DEPTH (ShDepthOverride ? ShDepthOverride : ShColorDepth)   /* the depth on the screen now */
 #define SH_PALETTED(d) ((d) == 2 || (d) == 16 || (d) == 256)   /* 2, 16 or 256 colours (24 and 32 are bits: true colour) */
@@ -118,8 +119,10 @@ extern BOOLEAN ShDark;
 
 #define SH_BUILTIN_THEMES 12     /* Apex99: Classic Y2K and the Desktop Themes from Apex Plus 97 */
 #define SH_THEME_COUNT 40       /* the built-in ones, then slots for installed custom themes (empty: Name NULL) */
-#define SH_DEFAULT_THEME 0      /* Kid's Toy Blue */
-#define SH_CLASSIC_THEME 3      /* Classic Y2K: Setup's wizard keeps it */
+#define SH_DEFAULT_THEME 0      /* ApexOS 2008: ApexOS Basic (Aero needs the hardware for it) */
+#define SH_CLASSIC_THEME 7      /* ApexOS Classic: Setup's wizards keep it */
+#define SH_AERO_THEME 1         /* Aero Aurora */
+BOOLEAN ShAeroCapable(PCHAR Why, ULONG Size);   /* ApexOS 2008: whether this computer can show Aero (shell.c) */
 extern APX_THEME ShThemes[SH_THEME_COUNT];
 
 /* a theme as the .apxtheme file holds it (themefile.c) */
@@ -161,7 +164,7 @@ typedef struct _SH_SETTINGS {
     ULONG DeskIcons;            /* DESKICON_* shown on the desktop (Milestone 32) */
 } SH_SETTINGS;
 enum { DESKICON_COMPUTER = 1, DESKICON_USER = 2, DESKICON_EXPLORER = 4, DESKICON_GARBAGE = 8,
-       DESKICON_DEFAULT = DESKICON_GARBAGE };      /* ApexOS 2003: XP's clean desktop, just the Garbage Bin */
+       DESKICON_DEFAULT = DESKICON_GARBAGE };      /* ApexOS 2008: XP's clean desktop, just the Garbage Bin */
 VOID ShSetDesktopIcons(ULONG Icons);   /* DESKICON_* bits: shows them, and saves the choice */
 extern SH_SETTINGS ShSettings;
 
@@ -291,7 +294,7 @@ VOID    SmThumbDrag(RECT m, LONG y);
 VOID    SmCommand(int Cmd);                       /* SM_CMD_OPEN, SM_CMD_RUNAS */
 BOOLEAN ShStartMenuSetting(PCSTR Key, PCSTR Value);
 ULONG   ShStartMenuWriteSettings(PCHAR Out, ULONG Size);
-#define SH_USER_PICTURES 17        /* ApexOS 2003: tools/userpics2003.py */
+#define SH_USER_PICTURES 20        /* ApexOS 2008: Apex26's photos (assets/userpics) */
 extern ULONG ShUserPictureIndex;                  /* 1..SH_USER_PICTURES */
 PAPXIMAGE ShUserPicture(ULONG Index);
 VOID    ShShowRunDialog(VOID);
@@ -511,13 +514,13 @@ BOOLEAN  ShDecodePictureData(PVOID Data, ULONG Size, ApxImageInfo *Out);
 VOID     ShFreePicture(ApxImageInfo *I);
 NTSTATUS ShSavePicture(PCWSTR Path, PSURFACE S);       /* .png .jpg .gif .bmp, by extension */
 BOOLEAN  ShIsPictureFileName(PCWSTR Name);
-PSURFACE ShPictureThumbnail(PCWSTR Path, LONG Max);   /* ApexOS 2003 (photos.c) */
+PSURFACE ShPictureThumbnail(PCWSTR Path, LONG Max);   /* ApexOS 2008 (photos.c) */
 BOOLEAN  ShIsAudioFileName(PCWSTR Name);
 extern SHWINDOW SolitaireWindow;
 extern SHWINDOW FreeCellWindow, MahjongWindow, WarWindow;   /* Apex99 (games99.c) */
-extern SHWINDOW SpiderWindow, HeartsWindow;                 /* ApexOS 2003 (games99.c) */
+extern SHWINDOW SpiderWindow, HeartsWindow;                 /* ApexOS 2008 (games99.c) */
 VOID Games99Initialize(VOID);
-/* ApexOS 2003 (xpextras.c): Apex Update, Security Center, Help and Support, the Tour */
+/* ApexOS 2008 (xpextras.c): Apex Update, Security Center, Help and Support, the Tour */
 extern SHWINDOW ApexUpdateWindow, SecurityCenterWindow, HelpCenterWindow, TourWindow;
 VOID XpExtrasInitialize(VOID);
 VOID XpAfterLogon(VOID);
@@ -723,7 +726,7 @@ extern BOOLEAN ShSetupMode;                  /* started from the disc: the Setup
 VOID ShLeaveSetupMode(VOID);                 /* on to the desktop ("Try ApexOS") */
 extern BOOLEAN ShFirstBoot;                  /* setup.ini FirstBoot=1: the account, theme and network are still to be chosen */
 VOID SetupBeginFirstBoot(VOID);
-/* ApexOS 2003's OOBE (oobe.c), and what it asks Setup to do (setup.c) */
+/* ApexOS 2008's OOBE (oobe.c), and what it asks Setup to do (setup.c) */
 extern SHWINDOW OobeWindow;
 VOID     OobeBegin(VOID);
 BOOLEAN  SetupMigratedUser(PCHAR Name, ULONG Size);
@@ -735,7 +738,7 @@ VOID ShFirstBootSelectUser(PCSTR Name);      /* shell.c: First Boot's new accoun
 VOID ShFirstBootDone(BOOLEAN HasPassword);   /* shell.c: load what First Boot saved and go to the desktop */
 VOID SetupStartTextMode(VOID);      /* Apex99: Setup from the disc starts in its text screens (setup.c) */
 PSURFACE SetupBuildBackground(LONG W, LONG H);
-PSURFACE SetupBuildToyBackground(LONG W, LONG H, PCSTR Tag);   /* ApexOS 2003: the GUI Setup's and the OOBE's */
+PSURFACE SetupBuildToyBackground(LONG W, LONG H, PCSTR Tag);   /* ApexOS 2008: the GUI Setup's and the OOBE's */
 /* product keys (prodkey.c) */
 enum { ED_NONE = -1, ED_HOME, ED_PROFESSIONAL, ED_WORKSTATION, ED_SERVER, ED_MEDIACENTER, ED_ULTIMATE, ED_STARTER /* Milestone 30 */,
        ED_ENTERPRISE, ED_BUSINESS, ED_EMBEDDED /* Milestone 38 */, ED_STUDENT, ED_EDUCATOR /* Milestone 39 */, ED_COUNT };
@@ -1020,7 +1023,7 @@ extern SHWINDOW SecurityWindow;
 VOID SecurityInitialize(VOID);
 BOOLEAN SecCheckNewFile(PCWSTR Path);       /* a file that just arrived: TRUE = it was a threat and is in quarantine */
 VOID ShShutDownDialog(VOID);
-VOID ShLogOffDialog(VOID);                  /* ApexOS 2003: Start > Log Off (logon.c) */                /* Apex99: Start > Shut Down... (logon.c) */
+VOID ShLogOffDialog(VOID);                  /* ApexOS 2008: Start > Log Off (logon.c) */                /* Apex99: Start > Shut Down... (logon.c) */
 VOID ShExitWindows(BOOLEAN Restart);       /* asks apps with unsaved work first */
 NTSTATUS ShSetBootResolution(ULONG Width, ULONG Height);   /* Milestone 35: EDITION.INI's Resolution= */
 VOID NotepadOpenFile(PCWSTR Path);         /* from Computer: opens it (asks to save first) */
@@ -1278,7 +1281,7 @@ VOID     AccessInitialize(VOID);
 VOID     FirewallInitialize(VOID);
 VOID     AutoPlayInitialize(VOID);
 
-/* logon.c: the Kid's Toy pieces, for Setup and the OOBE (ApexOS 2003) */
+/* logon.c: the Kid's Toy pieces, for Setup and the OOBE (ApexOS 2008) */
 extern const ULONG ShToyColors[4];
 VOID ShToyScene(PSURFACE s, LONG Width, LONG Height, PCSTR Tag);
 VOID ShToyBox(PSURFACE s, RECT c, PCSTR Title);

@@ -72,7 +72,7 @@ static VOID Plastic(PSURFACE s, RECT r, LONG Amount)
    underneath and a faint lip of light at the very bottom (plastic catching the light) */
 static VOID PlasticBand(PSURFACE s, RECT r, ULONG c)
 {
-    /* ApexOS 2003: matte - no shine across the top, just the light falling off gently down the band */
+    /* ApexOS 2008: matte - no shine across the top, just the light falling off gently down the band */
     LONG h = r.bottom - r.top, w = r.right - r.left, b = h * 17 / 20;
     GdiGradientRect(s, MakeRect(r.left, r.top, w, b), ShMix(c, RGB(255, 255, 255), 26), ShMix(c, RGB(0, 0, 0), 22));
     GdiGradientRect(s, MakeRect(r.left, r.top + b, w, h - b), ShMix(c, RGB(0, 0, 0), 22), ShMix(c, RGB(0, 0, 0), 8));

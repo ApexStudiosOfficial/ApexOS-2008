@@ -1,4 +1,4 @@
-"""dosstub.py - put a real DOS program in front of a PE file's headers (ApexOS 2003's SETUP.EXE, run from Apex97).
+"""dosstub.py - put a real DOS program in front of a PE file's headers (ApexOS 2008's SETUP.EXE, run from Apex97).
 
     dosstub.py STUB.BIN PROGRAM.EXE
 

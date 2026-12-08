@@ -60,7 +60,7 @@ typedef struct _WEBJS {
     PCHAR Write;                /* document.write output while a script runs */
     ULONG WriteLen, WriteCap;
     CHAR Navigate[HTTP_URL_MAX];
-    CHAR Popup[HTTP_URL_MAX];               /* ApexOS 2003: a window.open the pop-up blocker stopped */
+    CHAR Popup[HTTP_URL_MAX];               /* ApexOS 2008: a window.open the pop-up blocker stopped */
     CHAR Alert[512];
     BOOLEAN AlertPending;
     ULONG Errors;

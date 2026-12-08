@@ -487,9 +487,9 @@ static VOID ToyShelf(PSURFACE s, PCSTR Tag)
     GdiRoundRect(s, MakeRect(16, 14, SW - 32, 52), 26, ARGB(110, 255, 255, 255), ARGB(70, 255, 255, 255));
     GdiRoundFrame(s, MakeRect(16, 14, SW - 32, 52), 26, ARGB(160, 255, 255, 255));
     GdiDrawImageScaled(s, Apxw.Logo ? Apxw.Logo : Apxw.Orb, MakeRect(30, 20, 40, 40), 255);
-    FontDrawGlow(s, Apxw.FontDisplay, 80, 50, "ApexOS 2003", RGB(255, 255, 255), ARGB(120, 10, 50, 140));
-    if (!Tag || !Tag[0] || !strcmp(Tag, "2003")) return;     /* (no "2003" tag after "ApexOS 2003") */
-    LONG ex = 88 + FontMeasure(Apxw.FontDisplay, "ApexOS 2003"), ew = FontMeasure(Apxw.FontUiBold, Tag) + 20;
+    FontDrawGlow(s, Apxw.FontDisplay, 80, 50, "ApexOS 2008", RGB(255, 255, 255), ARGB(120, 10, 50, 140));
+    if (!Tag || !Tag[0] || !strcmp(Tag, "2008")) return;     /* (no "2008" tag after "ApexOS 2008") */
+    LONG ex = 88 + FontMeasure(Apxw.FontDisplay, "ApexOS 2008"), ew = FontMeasure(Apxw.FontUiBold, Tag) + 20;
     GdiRoundRect(s, MakeRect(ex, 28, ew, 24), 12, RGB(255, 186, 60), RGB(240, 140, 20));
     FontDraw(s, Apxw.FontUiBold, ex + 10, 45, Tag, RGB(255, 255, 255));
 }
@@ -590,7 +590,7 @@ static VOID PaintXp(PSURFACE s)
         RECT r = ShutRect(), b = MakeRect(r.left, r.top + 2, 42, 42);
         ToyBubble(s, b, RGB(240, 90, 50), Hot == LG_SHUTDOWN);
         PowerGlyph(s, InflateRectR(b, -2), FALSE, FALSE);
-        FontDrawGlow(s, Apxw.FontUiBold, b.right + 10, b.top + 27, "Turn off ApexOS 2003", RGB(255, 255, 255), ARGB(140, 20, 70, 20));
+        FontDrawGlow(s, Apxw.FontUiBold, b.right + 10, b.top + 27, "Turn off ApexOS 2008", RGB(255, 255, 255), ARGB(140, 20, 70, 20));
     }
     PCSTR note = "You can add or change accounts in Control Panel's User Accounts.";
     LONG nw = FontMeasure(Apxw.FontSmall, note);
@@ -605,7 +605,7 @@ static VOID PaintMetro8(PSURFACE s)
 {
     if (!CustomBack(s)) SceneDrawBack(s, SCENE_METRO, SW, SH, Metro8Color() & 0xFFFFFF);
     GdiDrawImageScaled(s, Apxw.Logo ? Apxw.Logo : Apxw.Orb, MakeRect(40, 36, 36, 36), 255);
-    FontDraw(s, Apxw.FontDisplay, 88, 64, "ApexOS 2003", RGB(255, 255, 255));
+    FontDraw(s, Apxw.FontDisplay, 88, 64, "ApexOS 2008", RGB(255, 255, 255));
     if (Message) {
         SceneMetroMarquee(s, SW / 2, SH / 2 - 40, Ms(), RGB(255, 255, 255));
         CenterText(s, Apxw.FontDisplay, SH / 2 + 14, Message, RGB(255, 255, 255));
@@ -738,7 +738,7 @@ static VOID PaintMetro10(PSURFACE s)
     GdiFillRect(s, MakeRect(0, 0, M10_SIDE, SH), ARGB(130, 0, 6, 22));
     GdiFillRect(s, MakeRect(M10_SIDE - 1, 0, 1, SH), ARGB(70, 140, 200, 255));
     GdiDrawImageScaled(s, Apxw.Logo ? Apxw.Logo : Apxw.Orb, MakeRect(18, 26, 28, 28), 255);
-    FontDraw(s, Apxw.FontUiBold, 56, 46, "ApexOS 2003", RGB(235, 242, 252));
+    FontDraw(s, Apxw.FontUiBold, 56, 46, "ApexOS 2008", RGB(235, 242, 252));
     FontDraw(s, Apxw.FontSmall, 18, 84, "ACCOUNTS", RGB(130, 170, 220));
     for (ULONG i = 0; i < ShAccountCount; i++) {
         RECT t = TileRect((int)i);
@@ -772,7 +772,7 @@ static RECT Y2kBanner(PSURFACE s, RECT b, LONG Top)
     PAPXIMAGE logo = Apxw.Logo ? Apxw.Logo : Apxw.Orb;
     GdiDrawImageScaled(s, logo, MakeRect(bn.left + 22, bn.top + 10, 52, 52), 255);
     FontDraw(s, Apxw.FontUiBold, bn.left + 88, bn.top + 22, "ApexSoft", RGB(70, 90, 140));
-    FontDraw(s, Apxw.FontDisplay, bn.left + 86, bn.top + 54, "ApexOS 2003", RGB(10, 36, 106));
+    FontDraw(s, Apxw.FontDisplay, bn.left + 86, bn.top + 54, "ApexOS 2008", RGB(10, 36, 106));
     GdiFillRect(s, MakeRect(bn.left, bn.bottom - 3, bn.right - bn.left, 3), RGB(10, 36, 106));
     return bn;
 }
@@ -811,7 +811,7 @@ static VOID PaintBox(PSURFACE s)
     if (SH_PALETTED(SH_DEPTH)) GdiFillRect(s, t, RGB(10, 36, 106));     /* no gradients in 256 colours or fewer */
     else for (LONG x = 0; x < t.right - t.left; x++)
         GdiFillRect(s, MakeRect(t.left + x, t.top, 1, 20), ShMix(RGB(10, 36, 106), RGB(166, 202, 240), (ULONG)(x * 255 / (t.right - t.left))));
-    PCSTR title = Message ? "ApexOS 2003" : Mode == LOGON_LOCKED ? "Unlock Computer" : "Log On to ApexOS 2003";
+    PCSTR title = Message ? "ApexOS 2008" : Mode == LOGON_LOCKED ? "Unlock Computer" : "Log On to ApexOS 2008";
     FontDraw(s, Apxw.FontUiBold, t.left + 6, t.top + 15, title, RGB(255, 255, 255));
     if (Message) {
         /* Windows 2000's wording */
@@ -852,8 +852,8 @@ static VOID ClassicSidebar(PSURFACE s, RECT r)
     SceneClassicStripe(s, MakeRect(r.left, r.bottom - 14, r.right - r.left, 10), 0);
     ScenePixelImage(s, Apxw.Logo ? Apxw.Logo : Apxw.Orb, (r.left + r.right) / 2 - 48, r.top + 22, 24, 4);
     PAPXFONT f = Apxw.FontUiBold;
-    LONG w = ScenePixelWidth(f, "ApexOS 2003", 2);
-    ScenePixelText(s, f, (r.left + r.right) / 2 - w / 2, r.top + 130, "ApexOS 2003", 2, RGB(255, 255, 255), RGB(0, 0, 40));
+    LONG w = ScenePixelWidth(f, "ApexOS 2008", 2);
+    ScenePixelText(s, f, (r.left + r.right) / 2 - w / 2, r.top + 130, "ApexOS 2008", 2, RGB(255, 255, 255), RGB(0, 0, 40));
     PCSTR ed = ShEditionName() + 7;
     FontDraw(s, Apxw.FontSmall, (r.left + r.right) / 2 - FontMeasure(Apxw.FontSmall, ed) / 2, r.top + 186, ed, RGB(250, 215, 100));
 }
@@ -863,14 +863,14 @@ static VOID PaintClassic(PSURFACE s)
     SceneDrawBack(s, SCENE_CLASSIC, SW, SH, 0);
     if (Message) {
         RECT b = MakeRect(SW / 2 - 190, SH / 2 - 60, 380, 120);
-        RECT in = SceneClassicPanel(s, b, "ApexOS 2003");
+        RECT in = SceneClassicPanel(s, b, "ApexOS 2008");
         PCSTR m = !strcmp(Message, "Welcome") ? "Getting your desktop ready..." : !strcmp(Message, "Logging off...") ? "Saving your settings..." : Message;
         SceneHourglass(s, in.left + 22, in.top + 22, 3, Ms());
         FontDraw(s, Apxw.FontUi, in.left + 72, in.top + 44, m, RGB(0, 0, 0));
         return;
     }
     RECT d = ClassicDlg();
-    RECT in = SceneClassicPanel(s, d, Mode == LOGON_LOCKED ? "Computer Locked" : "Welcome to ApexOS 2003");
+    RECT in = SceneClassicPanel(s, d, Mode == LOGON_LOCKED ? "Computer Locked" : "Welcome to ApexOS 2008");
     RECT side = MakeRect(in.left + 8, in.top + 8, CL_SIDE, in.bottom - in.top - 60);
     GdiFillRect(s, side, RGB(0, 0, 0));
     ClassicSidebar(s, InflateRectR(side, -1));
@@ -977,7 +977,7 @@ static VOID LogonPaintScreen(PSURFACE s, LONG W, LONG H)
         GdiRoundRect(s, panel, 16, ARGB(60, 150, 215, 255), ARGB(26, 40, 120, 180));
         GdiRoundRect(s, MakeRect(panel.left + 2, panel.top + 1, panel.right - panel.left - 4, 40), 15, ARGB(55, 255, 255, 255), ARGB(0, 255, 255, 255));
         GdiRoundFrame(s, panel, 16, ARGB(110, 190, 235, 255));
-        CenterText(s, Apxw.FontUi, panel.top + 30, Mode == LOGON_SWITCH ? "Pick who wants to use the computer" : "Who's using ApexOS 2003?", RGB(225, 242, 252));
+        CenterText(s, Apxw.FontUi, panel.top + 30, Mode == LOGON_SWITCH ? "Pick who wants to use the computer" : "Who's using ApexOS 2008?", RGB(225, 242, 252));
         for (ULONG i = 0; i < ShAccountCount; i++) {
             RECT t = TileRect((int)i);
             BOOLEAN hot = Hot == LG_TILE + (int)i || Focus == (int)i;
@@ -1082,7 +1082,7 @@ static VOID BoxSubmit(VOID)
     for (ULONG i = 0; i < ShAccountCount; i++) if (!_stricmp(ShAccounts[i].Name, BoxUser.Text)) who = (int)i;
     if (Mode == LOGON_LOCKED && who != ShCurrentAccount && (who < 0 || !ShAccounts[who].Admin)) who = -1;
     if (who < 0 || !ShCheckPassword(who, BoxPw.Text)) {
-        strcpy(Error, "ApexOS 2003 couldn't log you on. Check your user name and password, and type them again.");
+        strcpy(Error, "ApexOS 2008 couldn't log you on. Check your user name and password, and type them again.");
         ShEditSet(&BoxPw, "", FALSE);
         BoxPw.Password = TRUE;
         BoxFocus = who < 0 ? LB_USER : LB_PW;
@@ -1118,7 +1118,7 @@ VOID LogonBegin(ULONG M, LONG W, LONG H)
     Focus = ShCurrentAccount >= 0 ? ShCurrentAccount : 0;
     if (M == LOGON_LOCKED && ShCurrentAccount >= 0) Chosen = ShCurrentAccount;
     else if (ShAccountCount == 1) Chosen = 0;            /* one account: straight to its password */
-    BoxMode = ShLogonBoxStyle();        /* ApexOS 2003: the Welcome screen, or the Log On box when chosen */
+    BoxMode = ShLogonBoxStyle();        /* ApexOS 2008: the Welcome screen, or the Log On box when chosen */
     LStyle = ShLoginScreenStyle();
     LogonReloadBack();                                  /* Control Panel may have changed it */
     if ((Rounded() || LStyle == SCREEN_CLASSIC) && Chosen < 0 && ShAccountCount) Chosen = Focus < (int)ShAccountCount ? Focus : 0;   /* Windows 10/11, Classic: the last user */
@@ -1341,9 +1341,9 @@ VOID LogonPaintExit(PSURFACE s, LONG W, LONG H, ULONG Style, BOOLEAN Restart)
     case EXIT_CLASSIC: {                /* Apex99: the desktop, and a window with the banner */
         DeskBack(s);
         RECT b = MakeRect(W / 2 - 210, H / 2 - 100, 420, 200);
-        RECT t = Y2kWindow(s, b, Restart ? "Restarting ApexOS 2003" : "Shutting Down ApexOS 2003");
+        RECT t = Y2kWindow(s, b, Restart ? "Restarting ApexOS 2008" : "Shutting Down ApexOS 2008");
         RECT bn = Y2kBanner(s, b, t.bottom);
-        PCSTR m = Restart ? "Please wait while ApexOS 2003 restarts..." : "Please wait while ApexOS 2003 shuts down...";
+        PCSTR m = Restart ? "Please wait while ApexOS 2008 restarts..." : "Please wait while ApexOS 2008 shuts down...";
         LONG mw = FontMeasure(Apxw.FontUi, m);
         FontDraw(s, Apxw.FontUi, (b.left + b.right) / 2 - mw / 2, bn.bottom + 30, m, RGB(0, 0, 0));
         SceneClassicBlocks(s, MakeRect(b.left + 60, b.bottom - 44, b.right - b.left - 120, 20), Ms(), RGB(16, 48, 160));
@@ -1353,7 +1353,7 @@ VOID LogonPaintExit(PSURFACE s, LONG W, LONG H, ULONG Style, BOOLEAN Restart)
         ToyBackground(s);
         RECT c = MakeRect(W / 2 - 230, H / 2 - 100, 460, 190);
         ToyBox(s, c, Restart ? "Be right back!" : "See you soon!");
-        PCSTR t = Restart ? "ApexOS 2003 is restarting..." : "ApexOS 2003 is shutting down...";
+        PCSTR t = Restart ? "ApexOS 2008 is restarting..." : "ApexOS 2008 is shutting down...";
         LONG tw = FontMeasure(Apxw.FontUiBold, t);
         FontDraw(s, Apxw.FontUiBold, W / 2 - tw / 2, c.top + 96, t, RGB(40, 70, 130));
         ToyBalls(s, W / 2, c.bottom - 40);
@@ -1368,7 +1368,7 @@ VOID LogonPaintExit(PSURFACE s, LONG W, LONG H, ULONG Style, BOOLEAN Restart)
  * and Help. */
 static SHWINDOW ShutWin;
 static PSURFACE ShutSnap;
-/* ApexOS 2003 (Kid's Toy): XP's Turn Off Computer and Log Off boxes, as toy boxes like the Welcome screen's.
+/* ApexOS 2008 (Kid's Toy): XP's Turn Off Computer and Log Off boxes, as toy boxes like the Welcome screen's.
    The screen behind slowly loses its colour: the desktop, the taskbar and every window going grey. */
 static BOOLEAN ShutXp;                      /* the XP boxes (Kid's Toy), not Apex99's window */
 static BOOLEAN ShutLogOff;                  /* the Log Off box, not Turn Off Computer */
@@ -1407,7 +1407,7 @@ static VOID XpShutPaint(PSHWINDOW w, PSURFACE s, RECT c)
         else { GdiCrossfade(ShutMix, ShutSnap, ShutGrey, ShutFade); GdiBlit(s, c.left, c.top, ShutMix); }
     } else GdiFillRect(s, c, RGB(90, 90, 90));
     RECT b = XpBox(c);
-    ToyBox(s, b, ShutLogOff ? "Log Off ApexOS 2003" : "Turn off computer");
+    ToyBox(s, b, ShutLogOff ? "Log Off ApexOS 2008" : "Turn off computer");
     GdiDrawImageScaled(s, Apxw.Logo ? Apxw.Logo : Apxw.Orb, MakeRect(b.right - 52, b.top + 9, 32, 32), 255);
     int first = ShutLogOff ? SX_SWITCH : SX_STANDBY, last = ShutLogOff ? SX_LOGOFF : SX_RESTART;
     static const ULONG cols[6] = { RGB(250, 190, 50), RGB(236, 84, 48), RGB(76, 176, 64), 0, RGB(76, 176, 64), RGB(250, 160, 40) };
@@ -1454,7 +1454,7 @@ static VOID ShutPaint(PSHWINDOW w, PSURFACE s, RECT c)
     if (ShutSnap) GdiBlit(s, c.left, c.top, ShutSnap);
     else GdiFillRect(s, c, RGB(64, 64, 64));
     RECT b = ShutBox(c);
-    RECT t = Y2kWindow(s, b, "Shut Down ApexOS 2003");
+    RECT t = Y2kWindow(s, b, "Shut Down ApexOS 2008");
     RECT bn = Y2kBanner(s, b, t.bottom);
     if (ShIcons.Pc) GdiDrawImageScaled(s, ShIcons.Pc, MakeRect(b.left + 22, bn.bottom + 14, 32, 32), 255);
     FontDraw(s, Apxw.FontUi, b.left + 74, bn.bottom + 26, "What do you want the computer to do?", RGB(0, 0, 0));
@@ -1468,8 +1468,8 @@ static VOID ShutPaint(PSHWINDOW w, PSURFACE s, RECT c)
         FontDraw(s, Apxw.FontUi, o.left + 20, o.top + 14, ShutText(i), RGB(0, 0, 0));
     }
     static PCSTR const desc[3] = { "Ends your session, leaving the computer running on full power.",
-                                   "Ends your session and shuts down ApexOS 2003 so you can turn off the power.",
-                                   "Ends your session, shuts down ApexOS 2003, and starts ApexOS 2003 again." };
+                                   "Ends your session and shuts down ApexOS 2008 so you can turn off the power.",
+                                   "Ends your session, shuts down ApexOS 2008, and starts ApexOS 2008 again." };
     ShDrawWrapped(s, Apxw.FontUi, b.left + 74, ShutOpt(c, 2).bottom + 20, b.right - b.left - 90, desc[ShutChoice], RGB(0, 0, 0), 2);
     Cl99Button(s, ShutBtn(c, SD_OK), "OK", w->Pressed == SD_OK, TRUE, TRUE);
     Cl99Button(s, ShutBtn(c, SD_CANCEL), "Cancel", w->Pressed == SD_CANCEL, FALSE, TRUE);
@@ -1528,8 +1528,8 @@ static VOID ShutClick(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
     else if (id == SD_OK) { ShutGo(); return; }
     else if (id == SD_CANCEL) { ShutClose(); return; }
     else if (id == SD_HELP)
-        ShMessageBox(w, "Shut Down ApexOS 2003", "Log off ends your session; the next person can log on.\n\nShut down closes your programs and "
-                     "ApexOS 2003, so you can turn the power off.\n\nRestart does the same, then starts ApexOS 2003 again.", MB_ICON_INFO, ok, 1, 0, 0, NULL, NULL);
+        ShMessageBox(w, "Shut Down ApexOS 2008", "Log off ends your session; the next person can log on.\n\nShut down closes your programs and "
+                     "ApexOS 2008, so you can turn the power off.\n\nRestart does the same, then starts ApexOS 2008 again.", MB_ICON_INFO, ok, 1, 0, 0, NULL, NULL);
     ShInvalidateWindow(w);
 }
 
@@ -1600,7 +1600,7 @@ static VOID OpenShut(BOOLEAN LogOff)
         }
     }
     SHWINDOW *t = &ShutWin;
-    t->Title = ShutLogOff ? "Log Off ApexOS 2003" : ShutXp ? "Turn off computer" : "Shut Down ApexOS 2003";
+    t->Title = ShutLogOff ? "Log Off ApexOS 2008" : ShutXp ? "Turn off computer" : "Shut Down ApexOS 2008";
     t->Rect = MakeRect(0, 0, W, H);
     t->Frameless = TRUE;
     t->FixedSize = TRUE;
@@ -1621,7 +1621,7 @@ static VOID OpenShut(BOOLEAN LogOff)
     ShInvalidateWindow(t);
 }
 
-/* ---------------------------------------------------- the Kid's Toy pieces, for Setup and the OOBE (ApexOS 2003) */
+/* ---------------------------------------------------- the Kid's Toy pieces, for Setup and the OOBE (ApexOS 2008) */
 const ULONG ShToyColors[4] = { RGB(255, 150, 40), RGB(80, 190, 70), RGB(150, 100, 230), RGB(40, 170, 230) };
 VOID ShToyScene(PSURFACE s, LONG Width, LONG Height, PCSTR Tag)
 {

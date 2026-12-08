@@ -69,13 +69,13 @@ static BOOLEAN KeySums(PCSTR k, PCSTR Salt)
    a system installed with one, but Setup no longer takes them. */
 int ShCheckProductKeyEx(PCSTR Key, int *Arch)
 {
-    /* ApexOS 2003 has one kind of key: the salt "ApexOS 2003:" (tools/mkkeys.py product "ApexOS 2003"). It is
+    /* ApexOS 2008 has one kind of key: the salt "ApexOS 2008:" (tools/mkkeys.py product "ApexOS 2008"). It is
        what ApexOS calls Professional (x86) underneath. */
     CHAR k[32];
     if (Arch) *Arch = ARCH_X86;
     if (!Key || KeyChars(Key, k) != 25) return ED_NONE;
     for (int i = 0; i < 25; i++) if (AlphaIndex(k[i]) < 0) return ED_NONE;
-    if (KeySums(k, "ApexOS 2003:")) return ED_PROFESSIONAL;
+    if (KeySums(k, "ApexOS 2008:")) return ED_PROFESSIONAL;
     return ED_NONE;
 }
 
@@ -153,9 +153,11 @@ BOOLEAN ShEditionHas(ULONG Feature)
    Embedded Classic only; Business has them all, like Professional. Plus themes need Apex Plus. */
 BOOLEAN ShThemeAllowedFor(int Edition, ULONG Theme)
 {
-    /* ApexOS 2003: Kid's Toy (Blue, Olive Green, Silver), Classic Y2K, its Desktop Themes and custom themes */
+    /* ApexOS 2008: ApexOS Basic and Classic always; the Aero glass themes when the computer can show them */
     UNREFERENCED_PARAMETER(Edition);
-    return Theme < SH_THEME_COUNT && ShThemes[Theme].Name && (ShThemes[Theme].Style == STYLE_CLASSIC || ShThemes[Theme].Style == STYLE_LUNA);
+    if (Theme >= SH_THEME_COUNT || !ShThemes[Theme].Name) return FALSE;
+    if (ShThemes[Theme].Style == STYLE_CLASSIC || ShThemes[Theme].Basic) return TRUE;
+    return ShThemes[Theme].Style == STYLE_AERO && ShAeroCapable(NULL, 0);
 }
 
 BOOLEAN ShThemeAllowed(ULONG Theme)
@@ -175,7 +177,7 @@ ULONG ShFirstAllowedTheme(int Edition)
 PCSTR ShEditionName(VOID)
 {
     static CHAR b[40];
-    _snprintf(b, sizeof(b), "ApexOS 2003");
+    _snprintf(b, sizeof(b), "ApexOS 2008");
     return b;
 }
 

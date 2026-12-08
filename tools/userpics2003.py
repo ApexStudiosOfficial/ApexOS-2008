@@ -1,4 +1,4 @@
-"""userpics2003.py - ApexOS 2003's account pictures: seventeen original illustrations in the spirit of XP's picture
+"""userpics2003.py - ApexOS 2008's account pictures: seventeen original illustrations in the spirit of XP's picture
 set (a drip of water, a suitcase covered in stickers, chess pieces, a football, a flying kick, a toy racing car, a
 snowflake, a puppy, a cat's eye, a tropical fish, a rubber duck, a bass guitar, a rocket lift-off, a flower, an
 aeroplane, a beach and an astronaut). Drawn here, not photographs: soft studio backgrounds, rounded shapes with
