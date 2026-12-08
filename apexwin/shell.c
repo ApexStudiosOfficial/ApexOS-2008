@@ -329,7 +329,7 @@ VOID ShFormatTime(PCHAR Out, ULONG Size, LARGE_INTEGER Time)
 ULONG ShIconSet;
 const PCSTR ShIconSetNames[ICONSET_COUNT] = { "Match the theme", "Fluent (Windows 11)", "Metro Classic (Windows 8)", "Metro 2015 (Windows 10)",
                                               "Aero (Windows Vista/7)", "Kid's Toy (Windows XP)", "Classic (Windows 9x)" };
-static PCWSTR const IconSetDirs[ICONSET_COUNT] = { NULL, NULL, L"M8", L"M10", L"AERO", NULL, L"CLASSIC" };   /* (ApexOS 2008: Kid's Toy's are the base icons, XP's style) */
+static PCWSTR const IconSetDirs[ICONSET_COUNT] = { NULL, NULL, L"M8", L"M10", NULL, NULL, L"CLASSIC" };   /* (ApexOS 2008: Aero's are the base icons, Vista's style: tools/vistaicons.py) */
 ULONG ShEffectiveIconSet(VOID)
 {
     if (ShIconSet && ShIconSet < ICONSET_COUNT) return ShIconSet;
