@@ -1173,7 +1173,7 @@ static NTSTATUS SaveAccountFiles(WCHAR L)
     ULONG color = WallSel >= 100 ? WallColors[WallSel - 100] & 0xFFFFFF : 0x1A4880;
     n = _snprintf(text, sizeof(text), "; ApexOS 2008 settings (from Setup)\r\n[Personalize]\r\nTheme=%u\r\nThemeName=%s\r\n"
                   "GlassIntensity=%u\r\nGlassTransparency=1\r\n[Appearance]\r\nCustomColor=0\r\nColor=000000\r\nBackground=%u\r\n"
-                  "BackgroundPicture=%u\r\nBackgroundFile=\r\nBackgroundColor=%06X\r\nPicturePosition=0\r\n[Display]\r\nWidth=800\r\nHeight=600\r\nColors=32\r\n",
+                  "BackgroundPicture=%u\r\nBackgroundFile=\r\nBackgroundColor=%06X\r\nPicturePosition=0\r\n[Display]\r\nWidth=1024\r\nHeight=768\r\nColors=32\r\n",
                   ThemeSel, ShThemes[ThemeSel].Name, ShSettings.Intensity, src, idx, color);
     LetterPath(path, L, L"ApexOS\\settings.ini");
     st = IoWriteWholeFile(path, text, (ULONG)n);
@@ -1474,7 +1474,7 @@ static NTSTATUS SaveGuiFiles(VOID)
     n = _snprintf(text, sizeof(text), "; ApexOS 2008 user accounts. Change them in Control Panel > User Accounts.\r\n");
     st = IoWriteWholeFile(L"C:\\ApexOS\\users.ini", text, (ULONG)n);
     if (!NT_SUCCESS(st)) return st;
-    n = _snprintf(text, sizeof(text), "; ApexOS 2008 settings (from Setup)\r\n[Personalize]\r\nTheme=%u\r\nThemeName=%s\r\n[Display]\r\nWidth=800\r\nHeight=600\r\nColors=32\r\n",
+    n = _snprintf(text, sizeof(text), "; ApexOS 2008 settings (from Setup)\r\n[Personalize]\r\nTheme=%u\r\nThemeName=%s\r\n[Display]\r\nWidth=1024\r\nHeight=768\r\nColors=32\r\n",
                   SH_DEFAULT_THEME, ShThemes[SH_DEFAULT_THEME].Name);
     st = IoWriteWholeFile(L"C:\\ApexOS\\settings.ini", text, (ULONG)n);
     if (!NT_SUCCESS(st)) return st;
@@ -2234,7 +2234,7 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
         if (orb) GdiDrawImageScaled(s, orb, MakeRect(cx - 120, c.top + 70, 72, 72), 255);
         FontDraw(s, Apxw.FontDisplay, cx - 36, c.top + 102, "ApexOS", RGB(60, 70, 90));
         FontDraw(s, Apxw.FontDisplay, cx - 36 + FontMeasure(Apxw.FontDisplay, "ApexOS "), c.top + 102, "2008", RGB(30, 140, 70));
-        FontDraw(s, Apxw.FontUi, cx - 36, c.top + 124, ShEditionName(), RGB(110, 120, 140));
+        if (strcmp(ShEditionName(), "ApexOS 2008")) FontDraw(s, Apxw.FontUi, cx - 36, c.top + 124, ShEditionName(), RGB(110, 120, 140));
         RECT ib = InstallNowRect(c);
         BOOLEAN hot = w->Hot == E_INSTALLNOW;
         GdiRoundRect(s, ib, 6, hot ? RGB(240, 250, 255) : RGB(250, 252, 255), hot ? RGB(190, 226, 252) : RGB(214, 230, 246));

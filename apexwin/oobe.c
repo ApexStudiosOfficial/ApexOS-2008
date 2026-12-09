@@ -12,7 +12,7 @@
  *   Select your computer's location    Home, Work or a public place
  *   Thank you                          Start
  *
- * Start shows "Please wait while ApexOS checks your computer's performance" (the Aero check: ApexOS Basic stays
+ * Start shows "Checking your computer's performance" (the Aero check: ApexOS Basic stays
  * on either way; Personalization offers Aero when the computer can run it), then the Welcome screen.
  */
 #include "shell.h"
@@ -37,12 +37,12 @@ static RECT Body(RECT c) { RECT w = Win(c); return (RECT){ w.left + 28, w.top + 
 static RECT NextRect(RECT c) { RECT w = Win(c); return MakeRect(w.right - 100, w.bottom - 38, 84, 26); }
 static RECT BackRect(RECT c) { RECT w = Win(c); return MakeRect(w.left + 10, w.top + 34, 28, 28); }
 static RECT Field(RECT c, int i) { RECT b = Body(c); return MakeRect(b.left, b.top + 22 + i * 50, 250, 24); }
-static RECT PicRect(RECT c, int i) { RECT b = Body(c); return MakeRect(b.left + 290 + (i % 4) * 66, b.top + 10 + (i / 4) * 66, 58, 58); }
+static RECT PicRect(RECT c, int i) { RECT b = Body(c); return MakeRect(b.left + 290 + (i % 4) * 66, b.top + 22 + (i / 4) * 66, 58, 58); }
 static RECT WallRect(RECT c, int i) { RECT b = Body(c); return MakeRect(b.left + (i % 3) * 190, b.top + 90 + (i / 3) * 112, 180, 104); }
 static RECT OptRect(RECT c, int i) { RECT b = Body(c); return MakeRect(b.left, b.top + 10 + i * 78, b.right - b.left, 70); }
 static RECT ZoneRect(RECT c) { RECT b = Body(c); return MakeRect(b.left + 90, b.top + 10, 360, 24); }
 
-static PCSTR const Titles[P_COUNT] = { "Choose a user name and picture", "Type a computer name and choose a desktop background",
+static PCSTR const Titles[P_COUNT] = { "Choose a user name and picture", "Choose a computer name and background",
     "Help protect ApexOS automatically", "Review your time and date settings", "Select your computer's current location", "Thank you" };
 
 /* "Sam Smith" -> "SAMSMITH-PC" */
@@ -92,7 +92,7 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
     }
     RECT bd = Body(c);
     if (Finishing) {
-        FontDrawFit(s, Apxw.FontDisplay, win.left + 48, win.top + 74, "Please wait while ApexOS checks your computer's performance", RGB(0, 51, 153), win.right - win.left - 70);
+        FontDrawFit(s, Apxw.FontDisplay, win.left + 48, win.top + 74, "Checking your computer's performance", RGB(0, 51, 153), win.right - win.left - 70);
         ShDrawWrapped(s, Apxw.FontUi, bd.left + 20, bd.top + 30, bd.right - bd.left - 40,
                       "This may take several minutes. ApexOS starts in ApexOS Basic; if your computer can run Aero, you can turn it on in Personalization.", RGB(50, 56, 70), 3);
         ULONG k = (ULONG)(ShTicks() / 90) % 24;
@@ -114,7 +114,7 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
             FontDraw(s, Apxw.FontUi, f.left, f.top - 6, labels[i], RGB(30, 30, 30));
             ShEditPaint(s, f, eds[i], ShIsActive(w) && Focus == i, CaretOn);
         }
-        FontDraw(s, Apxw.FontUi, PicRect(c, 0).left, bd.top + 2, "Choose a picture for your user account:", RGB(30, 30, 30));
+        FontDraw(s, Apxw.FontUi, PicRect(c, 0).left, bd.top + 16, "Choose a picture for your user account:", RGB(30, 30, 30));
         for (int i = 0; i < PICS; i++) {
             RECT r = PicRect(c, i);
             r.top += 6; r.bottom += 6;

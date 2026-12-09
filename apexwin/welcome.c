@@ -124,6 +124,7 @@ VOID WelcomeAtLogon(VOID)
             ExFreePool(d);
         }
     } else return;                                  /* (from the disc: no) */
+    DbgPrint("Shell: Welcome Center at logon: %s\n", AtStartup ? "yes" : "no (turned off)");
     if (!AtStartup) return;
     Sel = -1;
     ShOpenWindow(&WelcomeWindow);

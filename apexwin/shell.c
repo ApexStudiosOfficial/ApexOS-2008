@@ -5809,6 +5809,7 @@ VOID DesktopThread(PVOID Context)
     PresentRect(MakeRect(0, 0, W, H));
     DbgPrint("Desktop: ready, theme \"%s\"\n", ShThemes[ShSettings.Theme].Name);
     if (!ShSetupMode && !LogonActive) ShRunStartupFolders();   /* signed in automatically (or no accounts): the Startup folders now */
+    if (!ShSetupMode && !LogonActive && ShAccountCount) XpAfterLogon();   /* ApexOS 2008: the Welcome Center, signed in automatically too */
     if (ShAccelerate3d && !Vid3dEnableDesktop(TRUE, (ULONG)W, (ULONG)H)) DbgPrint("Desktop: 3D: %s\n", Vid3dStatus());
 
     KEYBOARD_INPUT_DATA kbuf[16];

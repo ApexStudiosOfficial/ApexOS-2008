@@ -1,123 +1,33 @@
-ApexOS product keys (Milestone 21)
-==================================
+ApexOS 2008 product keys
+========================
 
-Every edition has its own disc, and every key belongs to one edition and one
-architecture: a disc takes only its own keys. Any other key - another edition's,
-the other architecture's, or a key from Milestone 19 or before - is turned down
-as incorrect. tools/mkkeys.py makes more ("mkkeys.py Ultimate x86-64 3").
+ApexOS 2008 comes on one disc; the product key picks the edition, like Windows Vista's.
+Make more with tools/mkkeys.py product "ApexOS 2008 <edition>" [count].
 
-  Home          everything for home and play: Apex Thundershock, Paint, Photos, Media
-                Player, the games, Notepad, Command Prompt, Apex Security.
-  Professional  Home, plus Administrative Tools (Disk Management, Event Viewer,
-                Network Utilities, System).
-  Workstation   Professional, plus SysAdmin Console and Apex Server Connect.
-  Server        bare: Server Manager and its roles (File Server, Web Server,
-                Remote Administration), Administrative Tools, the SysAdmin tools.
-  Media Center  Professional, plus Apex Media Center (like Windows XP Media
-                Center Edition).
-  Ultimate      Home and Professional, plus Apex Media Center, with Apex Office
-                and Apex Games built in.
-  Starter       the essentials (Milestone 30): Apex Thundershock, Paint, Media Player,
-                Solitaire, Minesweeper, Notepad, Apex Security; Fluent Light or Dark.
-  Enterprise    for companies and their IT teams (Milestone 38): Professional and
-                Workstation, plus Remote Desktop, System Inventory and Policy Editor;
-                Fluent and Classic only, and always the ApexOS background.
-  Business      for smaller businesses: Professional and Workstation, with Apex Office
-                built in (set up while ApexOS installs, like Ultimate's).
-  Embedded      for tills, kiosks and signs: a small, quick ApexOS in Classic, with the
-                Theater POS sample, which starts by itself with the desktop.
-  Student       for school computers and labs (Milestone 39): Notepad, Apex Thundershock and
-                the essentials, in Fluent Dark or Light; the white ApexOS background.
-                Its class's teacher can see and guide it with Classroom.
-  Educator      for teachers and school staff: Student's essentials, plus Classroom, to see,
-                lock and guide every computer in the lab; the black ApexOS background.
+  Home Basic     the essentials, in ApexOS Basic: no Aero glass.
+  Home Premium   Aero, Apex Media Center, the premium games.
+  Business       Aero, Administrative Tools, Backup, Apex Office.
+  Ultimate       everything: Aero, Media Center, Apex Office, Apex Games and Apex DreamScene.
 
-x86 keys
-  1   44H7W-WXRV2-H4DWK-JV7J4-884R2   ApexOS Home          ApexOS-Home-x86.iso
-  2   GXWF8-7HX42-9XCWC-RJF28-8BDKT   ApexOS Home          ApexOS-Home-x86.iso
-  3   D4MGB-62PWK-PY66W-KYC4Y-YCMF9   ApexOS Professional  ApexOS-Professional-x86.iso
-  4   47K9K-3PPG9-VT4PH-8WR6F-R6TC2   ApexOS Professional  ApexOS-Professional-x86.iso
-  5   DK3K2-2Y6CY-FGCRK-2W8FV-D3V3H   ApexOS Workstation   ApexOS-Workstation-x86.iso
-  6   6KXQ7-WDJQR-BYX46-4462T-6BFT7   ApexOS Server        ApexOS-Server-x86.iso
-  7   T7M78-6DQFX-4T2RK-49BT7-QRT83   ApexOS Server        ApexOS-Server-x86.iso
-  8   FMYQ4-WRDYG-9VBBX-G2TBD-7BP4C   ApexOS Media Center  ApexOS-MediaCenter-x86.iso
-  9   JFMYY-WMHVK-BW8RD-439K8-G6KWX   ApexOS Ultimate      ApexOS-Ultimate-x86.iso
-  10  7W624-PTJT2-3TX9K-7GRD3-38P4P   ApexOS Ultimate      ApexOS-Ultimate-x86.iso
+Every edition installs in ApexOS Basic. Personalization offers Aero once the computer
+is found able to run it (1 GB of memory, a 64 MB or 3D graphics adapter, 32-bit colour).
 
-x86-64 keys
-  11  8WTX2-TP9D9-2VYWQ-4RJGW-YJKFT   ApexOS Home          ApexOS-Home-x86-64.iso
-  12  WMVQR-XPWR2-J9Q6Y-22XTD-746J7   ApexOS Home          ApexOS-Home-x86-64.iso
-  13  K3QTV-8R4MW-QBGY8-4CWYB-G7M22   ApexOS Professional  ApexOS-Professional-x86-64.iso
-  14  T2HK9-QWG67-Y7WR4-289T9-W7KVK   ApexOS Professional  ApexOS-Professional-x86-64.iso
-  15  J3QMC-VPXF2-K3VHY-XVT2H-WPBTV   ApexOS Workstation   ApexOS-Workstation-x86-64.iso
-  16  7MH9F-M2BW2-Q2VF9-GB4KG-VG4VB   ApexOS Server        ApexOS-Server-x86-64.iso
-  17  3M43H-V4PDV-6JKW7-92G27-VFJM9   ApexOS Server        ApexOS-Server-x86-64.iso
-  18  4R7WX-MHCY8-3P8JP-D9MTT-JGJM3   ApexOS Media Center  ApexOS-MediaCenter-x86-64.iso
-  19  B44WQ-T6XFH-RVPP8-36P77-GBBHX   ApexOS Ultimate      ApexOS-Ultimate-x86-64.iso
-  20  YPB2D-MTQDR-HCF3P-VBK2X-DR39Q   ApexOS Ultimate      ApexOS-Ultimate-x86-64.iso
+Home Basic
+  DM4WX-7XDYJ-X3VRV-2VTHV-BHJB4
+  QD6TC-8QGQR-C2WYT-6RVV6-4PMFJ
+  27M8V-XXC6Y-4DT3F-XKWPY-HXVJT
 
-Starter keys
-  21  PTRYB-X7WVT-G94PD-3VCYJ-TF87R   ApexOS Starter       ApexOS-Starter-x86.iso
-  22  WYTRK-Y22TG-KTMFJ-XX722-WMWTC   ApexOS Starter       ApexOS-Starter-x86.iso
-  23  3PQ9F-393MX-Q97GJ-QX2J7-KVY4X   ApexOS Starter       ApexOS-Starter-x86-64.iso
-  24  KFMRC-HHJKJ-KC276-3DCHF-VJF2X   ApexOS Starter       ApexOS-Starter-x86-64.iso
+Home Premium
+  DDHWY-G2CV4-H7CPF-D4BR8-23HGF
+  FJHCT-BCH7D-TYWPG-K9VK2-9Y4GT
+  PQWDG-H96CV-6QWXP-2MV9C-RD8QC
 
-Enterprise, Business and Embedded keys (Milestone 38)
-  25  DXDF2-24BKH-RCPFQ-VYBBX-DJ3WH   ApexOS Enterprise    ApexOS-Enterprise-x86.iso
-  26  XWQ2R-DR7DV-R83G8-R7PX2-GQ3G4   ApexOS Enterprise    ApexOS-Enterprise-x86.iso
-  27  FXRFC-FDW8V-MRV39-BC3T2-9K98K   ApexOS Enterprise    ApexOS-Enterprise-x86-64.iso
-  28  W347P-BW3Y4-2RWVB-JTGDC-9PCWX   ApexOS Enterprise    ApexOS-Enterprise-x86-64.iso
-  29  4WKY3-H8XD8-2G6B7-M93MB-WBM3M   ApexOS Business      ApexOS-Business-x86.iso
-  30  PVMW6-M8639-B3X7C-QJTP8-99M4K   ApexOS Business      ApexOS-Business-x86.iso
-  31  HD47M-GX2B8-H8HBF-MW33D-9DYVJ   ApexOS Business      ApexOS-Business-x86-64.iso
-  32  98DWQ-HQMCX-76MWW-X7QRF-7TJTF   ApexOS Business      ApexOS-Business-x86-64.iso
-  33  XT466-H9FHM-9P97M-G9GJ6-63MQR   ApexOS Embedded      ApexOS-Embedded-x86.iso
-  34  YT3XJ-KF99V-GTJYP-DJK6T-WH67Q   ApexOS Embedded      ApexOS-Embedded-x86.iso
-  35  QPYFF-GKVJH-BDHFF-JCD42-3DVVD   ApexOS Embedded      ApexOS-Embedded-x86-64.iso
-  36  YFB34-QBY7H-T4HPH-8XYGG-T4FF7   ApexOS Embedded      ApexOS-Embedded-x86-64.iso
+Business
+  RBBHF-7P6YW-BH72R-RGQDW-B26TD
+  QV3P3-HFHQY-JB9VC-VDTQ3-3VB6J
+  FHBKW-3RYYG-WGTKT-D7QW9-YFWXJ
 
-Student and Educator keys (Milestone 39)
-  37  7722T-8B82M-P4Q63-9BW7J-P2GDH   ApexOS Student       ApexOS-Student-x86.iso
-  38  PG3GP-B2T83-VCJMT-M9RXC-2Y2XM   ApexOS Student       ApexOS-Student-x86.iso
-  39  44TDV-63TDK-9T7KQ-HVR6D-YB3FW   ApexOS Student       ApexOS-Student-x86-64.iso
-  40  3XFG3-3G89W-4QDHQ-GPYCY-JRKYH   ApexOS Student       ApexOS-Student-x86-64.iso
-  41  2T9J7-XPRMG-346JJ-HB98Q-9VCC6   ApexOS Educator      ApexOS-Educator-x86.iso
-  42  FGMDY-GWF8R-9X6C3-BFV3K-77HF9   ApexOS Educator      ApexOS-Educator-x86.iso
-  43  3GWM9-4R3BV-QPC2R-KY8YF-TCKGR   ApexOS Educator      ApexOS-Educator-x86-64.iso
-  44  V43WR-RQBV9-DTBVC-HBTX2-W8WPR   ApexOS Educator      ApexOS-Educator-x86-64.iso
-
-
-Apex Office product keys (Milestone 21)
-=======================================
-
-Apex Office 2.0 comes in four editions, each on its own disc. Like ApexOS, a key
-belongs to one edition and one architecture: Setup-x86.exe takes the x86 keys and
-Setup-x86-64.exe the x86-64 keys of its disc's edition. ApexOS Ultimate and Business
-have Apex Office Complete built in and need no Office key.
-
-  Personal      Apex Write, Sheets, Show, Mail and Pages.
-  Professional  Write, Sheets, Show, Mail, Forms (Designer and Filler), Publish,
-                Base and Notebook.
-  Web           Apex Mail, Pages and Publish.
-  Complete      everything: Write, Sheets, Show, Mail, Pages, Forms, Publish,
-                Notebook and Base, plus Apex Workspace.
-
-x86 keys
-  O1  T62MK-6CWX3-DQMPX-DHHC9-M388D   Apex Office Personal      ApexOffice-Personal.iso (Setup-x86.exe)
-  O2  F782P-C27WF-J46W6-MYQ7R-QDD46   Apex Office Personal      ApexOffice-Personal.iso (Setup-x86.exe)
-  O3  T8FKK-WWXF6-2KWXP-GMBB2-786YY   Apex Office Professional  ApexOffice-Professional.iso (Setup-x86.exe)
-  O4  KJHKT-V36R8-MCMDD-H3W8K-2CRPX   Apex Office Professional  ApexOffice-Professional.iso (Setup-x86.exe)
-  O5  3G6VT-MVH6V-G48XP-FRBW2-9TRFD   Apex Office Web           ApexOffice-Web.iso (Setup-x86.exe)
-  O6  PR6FD-YDVQ3-F9FHT-HRJGD-9RBKJ   Apex Office Web           ApexOffice-Web.iso (Setup-x86.exe)
-  O7  FBQ9Q-2C2M9-B2397-VH9FC-MFXJR   Apex Office Complete      ApexOffice-Complete.iso (Setup-x86.exe)
-  O8  BVQC4-TYXR2-KM4YM-QHV3R-737KX   Apex Office Complete      ApexOffice-Complete.iso (Setup-x86.exe)
-
-x86-64 keys
-  O9  YTH2Q-DHKB4-XYG3W-7KQ62-WVHBJ   Apex Office Personal      ApexOffice-Personal.iso (Setup-x86-64.exe)
-  O10 2HCQY-HPH8R-J8BRM-CJV3D-FVDXM   Apex Office Personal      ApexOffice-Personal.iso (Setup-x86-64.exe)
-  O11 PHVYX-CK6Q9-9FW8G-MQFVM-2FRJ3   Apex Office Professional  ApexOffice-Professional.iso (Setup-x86-64.exe)
-  O12 9K738-6YC7P-WXPWT-WPV87-RFR4Y   Apex Office Professional  ApexOffice-Professional.iso (Setup-x86-64.exe)
-  O13 Y92TB-2GT28-MPRMM-4KCM9-CGGQY   Apex Office Web           ApexOffice-Web.iso (Setup-x86-64.exe)
-  O14 3MTFF-9B6KT-YM96H-W332K-TR9BC   Apex Office Web           ApexOffice-Web.iso (Setup-x86-64.exe)
-  O15 D6GM3-MX72M-VX83F-Y9GGH-JJMD6   Apex Office Complete      ApexOffice-Complete.iso (Setup-x86-64.exe)
-  O16 QQH9J-WRW9C-G2GJR-7RG9X-9TKF9   Apex Office Complete      ApexOffice-Complete.iso (Setup-x86-64.exe)
+Ultimate
+  4RDF9-D4J6G-7BDV7-H6QDY-WGKQW
+  2GB43-JV6DR-F9X68-RW3PR-V3PTF
+  CC46W-W6JDP-28HC7-6KPC8-YHXKT
