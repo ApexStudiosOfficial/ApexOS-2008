@@ -605,7 +605,44 @@ def apex99():
     return o
 
 
-SCHEMES = {'APEX99': apex99, 'FLUENT': fluent, 'PLAY': play, 'CLASSIC': classic, 'AERO': aero, 'METRO': metro, 'METRO15': metro15,
+# ---------------------------------------------------------------- ApexOS 2008 (Vista's era): its own default scheme
+def apex2008():
+    """soft and airy: glassy tones that swell in rather than strike, a wide E major colour, breathy swishes.
+    No STARTUP here: ApexOS 2008's startup sound is fixed (MEDIA\\STARTUP.WAV, mkassets.py), like Vista's."""
+    o = {}
+    R = lambda s, m=0.45, sz=1.6: reverb(s, m, sz, 6500)
+    def glass(f, dur=1.4, attack=0.03, decay=0.6, air=0.25):     # a soft-edged glass tone, slightly chorused
+        t = T(dur)
+        s = (np.sin(2 * math.pi * f * t) + 0.6 * np.sin(2 * math.pi * f * 1.003 * t) + 0.3 * np.sin(2 * math.pi * f * 2.001 * t) * np.exp(-t / (decay * 0.5))
+             + air * np.sin(2 * math.pi * f * 3.0 * t) * np.exp(-t / (decay * 0.25)))
+        return s * (1 - np.exp(-t / attack)) * np.exp(-t / decay) / 1.9
+    def breath(dur, f0, f1, seed): return whoosh(dur, f0, f1, seed, 1.5) * 0.25
+    o['LOGON'] = R(mix([(0, pad([N('E3'), N('B3'), N('G#4'), N('D#5')], 2.6, 0.5, 1.4, 0.15) * 0.8), (0.0, breath(0.9, 600, 3000, 51))] +
+                       [(0.15 + i * 0.16, glass(N(n), 1.8, 0.02, 0.8) * g) for i, (n, g) in enumerate((('B4', .5), ('E5', .5), ('G#5', .45), ('B5', .5)))]))
+    o['LOGOFF'] = R(mix([(0, pad([N('E3'), N('B3'), N('E4')], 1.8, 0.2, 1.2) * 0.6)] +
+                        [(i * 0.17, glass(N(n), 1.5, 0.02, 0.7) * 0.5) for i, n in enumerate(['G#5', 'E5', 'B4'])]))
+    o['SHUTDOWN'] = R(mix([(0, pad([N('E3'), N('B3'), N('F#4'), N('G#4')], 3.0, 0.4, 1.8, 0.1) * 0.8), (0.0, breath(1.2, 3000, 500, 52))] +
+                          [(0.1 + i * 0.22, glass(N(n), 2.0, 0.03, 0.9) * 0.5) for i, n in enumerate(['E6', 'B5', 'G#5', 'E5'])]))
+    o['CRITICAL'] = R(mix([(0, glass(N('A4'), 1.0, 0.006, 0.35) * 0.9), (0.12, glass(N('D#4'), 1.2, 0.006, 0.4) * 0.9),
+                           (0, sine(N('A2'), 0.6, 0.2) * 0.4)]), 0.3)
+    o['EXCLAIM'] = R(mix([(0, glass(N('C#6'), 0.9, 0.006, 0.35) * 0.7), (0.07, glass(N('G#5'), 1.0, 0.006, 0.4) * 0.6)]), 0.35)
+    o['ASTERISK'] = R(mix([(0, glass(N('B5'), 1.0, 0.008, 0.4) * 0.7), (0.09, glass(N('E6'), 1.0, 0.008, 0.4) * 0.5)]), 0.4)
+    o['QUESTION'] = R(mix([(0, glass(N('E5'), 0.9, 0.008, 0.35) * 0.6), (0.11, glass(N('F#5'), 0.9, 0.008, 0.35) * 0.6),
+                           (0.22, glass(N('B5'), 1.0, 0.008, 0.4) * 0.6)]), 0.4)
+    o['DING'] = R(glass(N('G#5'), 0.9, 0.005, 0.32), 0.35)
+    o['NOTIFY'] = R(mix([(0, glass(N('E6'), 0.9, 0.01, 0.35) * 0.5), (0.1, glass(N('B6'), 1.0, 0.01, 0.4) * 0.4), (0, breath(0.3, 1500, 5000, 53) * 0.6)]), 0.45)
+    o['RECYCLE'] = R(mix([(0, crumple(0.4, 54, (1800, 5500)) * 0.6), (0.32, glass(N('E5'), 0.5, 0.005, 0.15) * 0.4)]), 0.2)
+    o['NAVIGATE'] = R(mix([(0, glass(N('E6'), 0.25, 0.003, 0.05) * 0.5), (0, tick(3000, 0.02) * 0.2)]), 0.15)
+    o['MINIMIZE'] = breath(0.22, 4500, 1000, 55) * 1.4
+    o['MAXIMIZE'] = breath(0.22, 1000, 4500, 56) * 1.4
+    o['RESTORE'] = breath(0.2, 2500, 1500, 57) * 1.2
+    o['MENU'] = tick(2200, 0.025, 0.004) * 0.3
+    o['OPEN'] = R(glass(N('B5'), 0.3, 0.004, 0.08) * 0.4, 0.15)
+    o['CLOSE'] = R(glass(N('E5'), 0.3, 0.004, 0.08) * 0.4, 0.15)
+    return o
+
+
+SCHEMES = {'APEX99': apex99, 'APEX2008': apex2008, 'FLUENT': fluent, 'PLAY': play, 'CLASSIC': classic, 'AERO': aero, 'METRO': metro, 'METRO15': metro15,
            'SPACE': space, 'SEA': sea, 'FIELD': field}
 
 

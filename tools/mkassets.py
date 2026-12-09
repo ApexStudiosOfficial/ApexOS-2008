@@ -2166,14 +2166,12 @@ def main():
     import mkschemes
     mkschemes.halve_rate(p('APEX', 'MEDIA', 'STARTUP.WAV'))
     make_click(p('APEX', 'MEDIA', 'CLICK.WAV'))
-    import oobemusic                                # ApexOS 2008: the OOBE's music
-    oobemusic.make(p('APEX', 'MEDIA', 'OOBE.WAV'))
     import mksounds, tempfile
     chime = os.path.join(tempfile.mkdtemp(), 'CHIME.WAV')
     make_chime(chime)
     mksounds.make_all(os.path.join(root, 'APEX', 'MEDIA'), chime)
     import mkschemes                                # Milestone 38's schemes, each with its startup sound
-    mkschemes.make(os.path.join(root, 'APEX', 'MEDIA'), ['APEX99'])     # Apex99: its own scheme
+    mkschemes.make(os.path.join(root, 'APEX', 'MEDIA'), ['APEX99', 'APEX2008'])     # Apex99's scheme, and ApexOS 2008's own (its default)
     import mkmusic
     make_sample_pictures(os.path.join(root, 'APEX', 'MEDIA', 'PICTURES'), os.path.join(root, 'APEX', 'WEB'))
     mkmusic.make_all(os.path.join(root, 'APEX', 'MEDIA', 'MUSIC'))

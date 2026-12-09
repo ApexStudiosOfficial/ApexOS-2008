@@ -16,7 +16,7 @@
 #define SCHEME_COUNT    11
 #define SCHEME_ORIGINAL 0
 #define SCHEME_FLUENT   2                   /* Classic Y2K: Apex99's sounds (slot 2, MEDIA\\APEX99) */
-#define SCHEME_KIDSTOY  6                   /* the default: Kid's Toy, ApexOS 2008's own (slot 6, MEDIA\\PLAY) */
+#define SCHEME_KIDSTOY  6                   /* the default: ApexOS 2008's own (slot 6, MEDIA\\APEX2008; Kid's Toy's place in 2003) */
 #define SCHEME_METRO15  8                   /* Apex Plus's */
 #define SRC_NONE        3                   /* "(None)" */
 #define IsFileScheme(i) ((i) < SCHEME_COUNT && (i) != SRC_NONE)
@@ -61,7 +61,7 @@ static ULONG PosOf(ULONG Ev) { for (ULONG i = 0; i < LISTED; i++) if (Order[i] =
 static const struct { PCSTR Name; PCWSTR Folder; } Schemes[SCHEME_COUNT] = {
     { "ApexOS Original", MEDIA_DIR L"APEX" }, { "Space", MEDIA_DIR L"SPACE" }, { "Classic Y2K", MEDIA_DIR L"APEX99" },
     { "No Sounds", NULL }, { "Fluent (Default)", MEDIA_DIR L"FLUENT" }, { "Metro", MEDIA_DIR L"METRO" },
-    { "ApexOS 2008 Default", MEDIA_DIR L"PLAY" }, { "Aero", MEDIA_DIR L"AERO" }, { "Metro 2015", SH_PLUS_FOLDER L"\\Sounds" },
+    { "ApexOS 2008 Default", MEDIA_DIR L"APEX2008" }, { "Aero", MEDIA_DIR L"AERO" }, { "Metro 2015", SH_PLUS_FOLDER L"\\Sounds" },
     { "Underwater", MEDIA_DIR L"SEA" }, { "Field", MEDIA_DIR L"FIELD" },
 };
 
@@ -105,7 +105,7 @@ static BOOLEAN LoadSound(ULONG Src, ULONG Ev, PVOID *Data, PULONG Size)
         return *Data != NULL;
     }
     if (!IsFileScheme(Src) || Ev >= SND_COUNT) return FALSE;
-    if (!SchemeOffered(Src)) return FALSE;          /* not looked for (or remembered missing) until Apex Plus is there */
+    if (!SchemeOffered(Src) && !(Src == SCHEME_ORIGINAL && Ev == SND_STARTUP)) return FALSE;   /* (the fixed startup sound: always there) */          /* not looked for (or remembered missing) until Apex Plus is there */
     if (!Cache[Src][Ev].Tried) {
         Cache[Src][Ev].Tried = TRUE;
         WCHAR path[128];
@@ -144,9 +144,9 @@ static VOID PlayFrom(ULONG Src, ULONG Ev)
    that scheme has none here (Metro 2015 without Apex Plus) */
 static ULONG StartupSource(VOID)
 {
-    ULONG s = Map[SND_STARTUP];
-    if (s == SRC_NONE) return SRC_NONE;
-    return IsFileScheme(s) && HasSound(s, SND_STARTUP) ? s : SCHEME_ORIGINAL;
+    /* ApexOS 2008: like Vista's, the startup sound is fixed - MEDIA\STARTUP.WAV, whatever the scheme; the only
+       choice is whether it plays (Sounds: "Play ApexOS Startup sound") */
+    return SCHEME_ORIGINAL;
 }
 
 VOID ShPlaySound(SH_SOUND Event)
@@ -256,7 +256,7 @@ VOID ShSoundsForTheme(ULONG Theme)
 {
     if (Theme >= SH_THEME_COUNT) return;
     ULONG Style = ShThemes[Theme].Style;
-    ULONG want = Style == STYLE_FLUENT ? SCHEME_FLUENT : Style == STYLE_METRO ? 5 : Style == STYLE_LUNA ? 6 : Style == STYLE_CLASSIC ? 2 : 7;
+    ULONG want = Style == STYLE_CLASSIC ? 2 : SCHEME_KIDSTOY;          /* ApexOS 2008: its own scheme with Aero and Basic, Apex99's with Classic */
     if (Style == STYLE_METRO && ShThemes[Theme].Look == LOOK_METRO10 && SchemeOffered(SCHEME_METRO15)) want = SCHEME_METRO15;   /* Metro 2015's look */
     ULONG m = MatchingScheme(Map);
     /* hand-picked, No Sounds, or a scheme that isn't a family's (Original, Space, Underwater, Field): left alone */
@@ -319,7 +319,7 @@ enum { SM_SOUNDS, SM_AUDIO, SM_HARDWARE, SM_COUNT };
 static PCSTR const TabNames[SM_COUNT] = { "Sounds", "Audio", "Hardware" };
 enum {
     EL_TAB = EL_FIRST, EL_SCHEME = EL_FIRST + 8, EL_NAME, EL_BROWSE, EL_TEST, EL_VOLUME, EL_TRAY, EL_OK, EL_CANCEL, EL_APPLY,
-    EL_LIST, EL_DEVPROPS,
+    EL_LIST, EL_DEVPROPS, EL_STARTUPSND,
 };
 enum { CMD_SCHEME = 100, CMD_FILE = 200 };
 
@@ -329,7 +329,7 @@ static UCHAR Pending[SND_COUNT];
 static WCHAR PendingCustom[SND_COUNT][128];
 static ULONG PendingBase;
 static ULONG OwnScheme(VOID) { return PendingBase == SCHEME_FLUENT ? SCHEME_FLUENT : SCHEME_KIDSTOY; }   /* where the Name list's files are */
-static BOOLEAN PendingTray, Dirty;
+static BOOLEAN PendingTray, PendingStartup, Dirty;
 static ULONG SelEvent = SND_CRITICAL;
 static LONG ListTop;                        /* the first row shown */
 static PVOID PreviewData;                   /* a file played from the window, kept while it plays */
@@ -417,7 +417,8 @@ static RECT NameRect(RECT c) { RECT l = ListRect(c); return MakeRect(l.left, l.b
 static RECT BrowseRect(RECT c) { RECT n = NameRect(c); return MakeRect(n.right + 8, n.top - 1, 75, 23); }
 static RECT TestRect(RECT c) { RECT l = ListRect(c); return MakeRect(l.right - 26, l.bottom + 23, 26, 23); }
 static RECT SchemeRect(RECT c) { RECT l = ListRect(c); return MakeRect(l.left, l.bottom + 70, l.right - l.left, 21); }
-static RECT VolGroup(RECT c) { RECT l = ListRect(c); return MakeRect(l.left, l.bottom + 108, l.right - l.left, 76); }
+static RECT StartChk(RECT c) { RECT l = ListRect(c); return MakeRect(l.left, l.bottom + 98, 0, 0); }   /* ApexOS 2008 */
+static RECT VolGroup(RECT c) { RECT l = ListRect(c); return MakeRect(l.left, l.bottom + 128, l.right - l.left, 76); }
 static RECT VolTrack(RECT c) { RECT g = VolGroup(c); return MakeRect(g.left + 70, g.top + 16, g.right - g.left - 120, 22); }
 static RECT TrayRect(RECT c) { RECT g = VolGroup(c); return MakeRect(g.left + 12, g.top + 50, 0, 0); }
 static RECT ButtonRect(RECT c, int Id) { return MakeRect(c.right - 7 - (EL_APPLY - Id + 1) * 81 + 6, c.bottom - 32, 75, 23); }
@@ -479,6 +480,8 @@ static VOID PaintSounds(PSHWINDOW w, PSURFACE s, RECT c)
         if (m < SCHEME_COUNT) strcpy(b, m == SRC_NONE ? "No Sounds" : Schemes[m].Name);
         else strcpy(b, "(Modified)");
         Cl99Combo(s, sr, b, TRUE);
+        RECT sc = StartChk(c);
+        Cl99CheckLabel(s, sc.left, sc.top, "Play ApexOS Startup sound", PendingStartup, TRUE);
         RECT g = VolGroup(c);
         Cl99Group(s, g, "Sound Volume");
         Speaker32(s, g.left + 12, g.top + 12);
@@ -551,6 +554,8 @@ static int HitSounds(PSHWINDOW w, LONG x, LONG y, RECT c)
         TRY(InflateRectR(vt, 4), EL_VOLUME);
         RECT tk = TrayRect(c);
         TRY(Cl99CheckLabel(NULL, tk.left, tk.top, "Show volume control on the taskbar", FALSE, TRUE), EL_TRAY);
+        RECT sc = StartChk(c);
+        TRY(Cl99CheckLabel(NULL, sc.left, sc.top, "Play ApexOS Startup sound", FALSE, TRUE), EL_STARTUPSND);
     } else if (Page == SM_HARDWARE) TRY(DevPropsRect(c), EL_DEVPROPS);
 #undef TRY
     return 0;
@@ -562,6 +567,7 @@ static VOID Commit(VOID)
     for (ULONG i = 0; i < SND_COUNT; i++)
         if (wcscmp(Custom[i], PendingCustom[i])) { wcscpy(Custom[i], PendingCustom[i]); CustomCache[i].Tried = FALSE; }
     SchemeBase = PendingBase;
+    StartupSound = PendingStartup;
     if (ShTaskbar.Speaker != PendingTray) { ShTaskbar.Speaker = PendingTray; ShApplyTaskbar(); }
     Dirty = FALSE;
     ShSaveSettings();
@@ -604,6 +610,7 @@ static VOID ClickSounds(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
     RECT c = ShClientRect(w);
     static SH_MENU_ITEM m[MAX_FILES + 2];
     if (id >= EL_TAB && id < EL_TAB + SM_COUNT) Page = id - EL_TAB;
+    else if (id == EL_STARTUPSND) { PendingStartup = !PendingStartup; Dirty = TRUE; }
     else if (id == EL_LIST) {
         RECT l = ListRect(c);
         int row = ListTop + (int)((y - l.top - 2) / ROW_H);
@@ -687,6 +694,7 @@ static VOID OpenedSounds(PSHWINDOW w)
     memcpy(PendingCustom, Custom, sizeof(PendingCustom));
     PendingBase = SchemeBase;
     PendingTray = ShTaskbar.Speaker;
+    PendingStartup = StartupSound;
     Dirty = FALSE;
     Page = SM_SOUNDS;
     Ensure();
@@ -697,7 +705,7 @@ VOID SoundsInitialize(VOID)
     SHWINDOW *w = &SoundsWindow;
     w->Title = "Sounds and Multimedia Properties";
     w->Icon = ShIcons.Speaker16;
-    w->Rect = MakeRect(300, 40, 404 + 2 * FRAME, 444 + TITLE_H + FRAME);
+    w->Rect = MakeRect(300, 40, 404 + 2 * FRAME, 470 + TITLE_H + FRAME);
     w->FixedSize = TRUE;
     w->Paint = PaintSounds;
     w->HitTest = HitSounds;

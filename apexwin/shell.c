@@ -5595,6 +5595,7 @@ VOID DesktopThread(PVOID Context)
     if (!FromDisc) ShLoadAccounts();                       /* the disc runs without accounts, like Windows Setup */
     int autoLogon = ShAccountCount ? ShAutoLogonAccount() : -1;
     if (autoLogon >= 0) ShSelectAccount(autoLogon);
+    ShSoundsDefaults();                                /* ApexOS 2008's own scheme, unless settings.ini says otherwise */
     if (!FromDisc) ShLoadSettings();                   /* Setup always starts fresh: Fluent, 1024 x 768, its own background */
     else strcpy(ShSettingsStatus, "Setup: default settings");
     TbShown = TbH();
