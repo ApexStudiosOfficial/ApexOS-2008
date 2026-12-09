@@ -1135,6 +1135,7 @@ PSURFACE ShWindowThumbnail(PSHWINDOW w, LONG MaxW, LONG MaxH);
 VOID     ShSwitcherPaint(PSURFACE s);
 BOOLEAN  ShSwitcherActive(VOID);
 RECT     ShSwitcherBounds(VOID);
+BOOLEAN  ShFlip3DStart(VOID);                 /* ApexOS 2008: Win+Tab with Aero (switcher.c) */
 BOOLEAN  ShSwitcherStart(BOOLEAN Back);
 BOOLEAN  ShSwitcherKey(USHORT Code, BOOLEAN E0, BOOLEAN Up, BOOLEAN Shift);
 BOOLEAN  ShSwitcherClick(LONG X, LONG Y);

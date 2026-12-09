@@ -8,6 +8,7 @@
  *   Metro     big thumbnails across a dimmed screen, each titled, a white frame round the chosen
  *             one (Windows 10)
  *   Fluent    the same on a rounded dark panel with rounded thumbnails (Windows 11)
+ * ApexOS 2008 adds Vista's Flip 3D for Win+Tab with Aero (below).
  * Tab and Shift+Tab (or the arrow keys) move; Esc cancels; a click picks.
  *
  * ShWindowThumbnail draws a window (frame and all) off screen and shrinks it, for these and for
@@ -17,7 +18,7 @@
 
 #define MAX_SW 16
 
-static BOOLEAN Active;
+static BOOLEAN Active, Flip;             /* Flip: Vista's Flip 3D (Win+Tab) rather than Alt+Tab */
 static PSHWINDOW List[MAX_SW];
 static PSURFACE Thumbs[MAX_SW];
 static int Count, Sel;
@@ -154,9 +155,70 @@ static VOID PaintModern(PSURFACE s)
     }
 }
 
+/* ------------------------------------------------------------ Flip 3D (ApexOS 2008)
+ * Win+Tab, with Aero: the screen dims and the windows stand in a row going back into the distance, turned a
+ * little, the chosen one at the front. Tab (or the arrows, or the wheel) brings the next one forward; let go
+ * of the Windows key to switch to it. */
+static int Order(int k) { return (Sel + k) % Count; }      /* the k-th card from the front */
+
+/* a thumbnail drawn as a card turned away to the right: its left edge full height, its right edge shorter */
+static VOID Card(PSURFACE s, PSURFACE t, LONG X, LONG Y, LONG W, LONG H, ULONG Alpha)
+{
+    if (!t || W < 4 || H < 4) return;
+    RECT clip = s->Clip;
+    for (LONG x = 0; x < W; x++) {
+        LONG px = X + x;
+        if (px < clip.left || px >= clip.right) continue;
+        LONG h = H - (H * 30 / 100) * x / W, top = Y + (H - h) / 2;
+        LONG sx = x * t->Width / W;
+        ULONG shade = 255 - 50 * x / W;                    /* the far side a little darker */
+        for (LONG y = 0; y < h; y++) {
+            LONG py = top + y;
+            if (py < clip.top || py >= clip.bottom) continue;
+            ULONG c = t->Bits[(y * t->Height / h) * t->Stride + sx];
+            ULONG r = GetR(c) * shade / 255, g = GetG(c) * shade / 255, b = GetB(c) * shade / 255;
+            PULONG d = &s->Bits[py * s->Stride + px];
+            if (Alpha >= 255) *d = RGB(r, g, b);
+            else *d = RGB((GetR(*d) * (255 - Alpha) + r * Alpha) / 255, (GetG(*d) * (255 - Alpha) + g * Alpha) / 255, (GetB(*d) * (255 - Alpha) + b * Alpha) / 255);
+        }
+    }
+}
+
+static VOID PaintFlip(PSURFACE s)
+{
+    LONG W = Apxw.Width, H = Apxw.Height;
+    GdiFillRect(s, MakeRect(0, 0, W, H), ARGB(215, 6, 10, 22));
+    LONG cw = W * 42 / 100, ch = H * 42 / 100;
+    for (int k = MIN(Count, 7) - 1; k >= 0; k--) {          /* back to front */
+        PSURFACE t = Thumbs[Order(k)];
+        LONG sc = 100 - k * 10;                               /* further back: smaller, higher, to the right */
+        LONG w = cw * sc / 100, h = ch * sc / 100;
+        LONG x = W * 14 / 100 + k * W * 9 / 100, y = H * 36 / 100 - k * H * 6 / 100;
+        Card(s, t, x, y, w, h, k ? 255 - k * 18 : 255);
+        if (!t) GdiDrawImageScaled(s, List[Order(k)]->Icon, MakeRect(x + w / 2 - 24, y + h / 2 - 24, 48, 48), 255);
+    }
+    PCSTR title = List[Sel]->Title ? List[Sel]->Title : "";
+    FontDrawGlow(s, Apxw.FontDisplay, W / 2 - FontMeasure(Apxw.FontDisplay, title) / 2, H - 70, title, RGB(255, 255, 255), ARGB(160, 0, 0, 0));
+}
+
+BOOLEAN ShFlip3DStart(VOID)
+{
+    if (Active) { ShSwitcherStart(FALSE); return TRUE; }
+    Count = ShEnumTaskWindows(List, MAX_SW);
+    if (Count < 1) return FALSE;
+    for (int i = 0; i < Count; i++) Thumbs[i] = ShWindowThumbnail(List[i], Apxw.Width * 42 / 100, Apxw.Height * 42 / 100);
+    Sel = 0;
+    Flip = TRUE;
+    Active = TRUE;
+    Bounds = MakeRect(0, 0, Apxw.Width, Apxw.Height);
+    ShInvalidate(Bounds);
+    return TRUE;
+}
+
 VOID ShSwitcherPaint(PSURFACE s)
 {
     if (!Active || !Count) return;
+    if (Flip) { PaintFlip(s); return; }
     if (!UsesThumbs()) PaintIcons(s);
     else if (ShStyle == STYLE_AERO) PaintAero(s);
     else PaintModern(s);
@@ -166,7 +228,7 @@ BOOLEAN ShSwitcherActive(VOID) { return Active; }
 RECT ShSwitcherBounds(VOID)
 {
     if (!Active) return MakeRect(0, 0, 0, 0);
-    return ShStyle == STYLE_METRO ? MakeRect(0, 0, Apxw.Width, Apxw.Height) : InflateRectR(Bounds, 6);
+    return ShStyle == STYLE_METRO || Flip ? MakeRect(0, 0, Apxw.Width, Apxw.Height) : InflateRectR(Bounds, 6);
 }
 
 /* ------------------------------------------------------------ keys */
@@ -179,6 +241,7 @@ static VOID Close(BOOLEAN Switch)
 {
     RECT old = ShSwitcherBounds();
     Active = FALSE;
+    Flip = FALSE;
     ShInvalidate(old);
     if (Switch && Sel >= 0 && Sel < Count && List[Sel]->Open) {
         if (List[Sel]->Minimized) { List[Sel]->Minimized = FALSE; ShInvalidateWindow(List[Sel]); }
@@ -213,6 +276,16 @@ BOOLEAN ShSwitcherStart(BOOLEAN Back)
 BOOLEAN ShSwitcherKey(USHORT Code, BOOLEAN E0, BOOLEAN Up, BOOLEAN Shift)
 {
     if (!Active) return FALSE;
+    if (Flip) {                                                   /* Flip 3D: the Windows key let go switches */
+        if (E0 && (Code == 0x5B || Code == 0x5C) && Up) { Close(TRUE); return FALSE; }   /* (the shell sees the key go up too) */
+        if (Up) return TRUE;
+        if (Code == 0x01) { Close(FALSE); return TRUE; }
+        if (Code == 0x0F || (E0 && (Code == 0x4D || Code == 0x50))) Sel = (Sel + (Shift ? Count - 1 : 1)) % Count;
+        else if (E0 && (Code == 0x4B || Code == 0x48)) Sel = (Sel + Count - 1) % Count;
+        else if (Code == 0x1C) { Close(TRUE); return TRUE; }
+        ShInvalidate(ShSwitcherBounds());
+        return TRUE;
+    }
     if (Code == 0x38 && Up) { Close(TRUE); return TRUE; }        /* Alt let go: switch */
     if (Up) return TRUE;
     if (Code == 0x01) { Close(FALSE); return TRUE; }             /* Esc */
@@ -225,6 +298,7 @@ BOOLEAN ShSwitcherKey(USHORT Code, BOOLEAN E0, BOOLEAN Up, BOOLEAN Shift)
 BOOLEAN ShSwitcherClick(LONG X, LONG Y)
 {
     if (!Active) return FALSE;
+    if (Flip) { Close(TRUE); return TRUE; }
     for (int i = 0; i < Count; i++) {
         RECT c = CellRect(i);
         if (PtInRect(&c, X, Y)) { Sel = i; Close(TRUE); return TRUE; }

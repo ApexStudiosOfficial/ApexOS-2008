@@ -4308,7 +4308,12 @@ static VOID HandleKey(PKEYBOARD_INPUT_DATA k)
     if (WinDown && ShAccessKey(code, e0, CtrlDown, ShiftDown)) { WinCombo = TRUE; return; }                   /* Magnifier and the rest */
     if (((code == 0x37 && e0) || code == 0x54) && AltDown && ShiftDown) { ShToggleHighContrast(); return; }  /* Left Alt+Left Shift+PrtScn: high contrast (Alt makes PrtScn SysRq, 0x54) */
     if (WinDown && ShSetupMode) { WinCombo = TRUE; return; }   /* the Setup environment isn't the desktop: no Win+E, Win+R, Win+D, Win+L... (Milestone 38) */
-    if (WinDown && code == 0x0F && !e0 && !ShSetupMode) { WinCombo = TRUE; ToggleMenu(FALSE); ShShowTaskView(); return; }   /* Win+Tab */
+    if (WinDown && code == 0x0F && !e0 && !ShSetupMode) {     /* Win+Tab: ApexOS 2008, Vista's Flip 3D with Aero (Alt+Tab's switcher with Basic) */
+        WinCombo = TRUE;
+        ToggleMenu(FALSE);
+        if (ShStyle == STYLE_AERO && !ShThemes[ShSettings.Theme].Basic) ShFlip3DStart(); else ShSwitcherStart(ShiftDown);
+        return;
+    }
     if (WinDown && !e0) {                                /* Win+L lock, Win+D desktop, Win+E Computer, Win+R Run */
         WinCombo = TRUE;
         if (code == 0x26) ShPowerCommand(SM_CMD_LOCK);

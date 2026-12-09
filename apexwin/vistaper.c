@@ -223,6 +223,13 @@ static VOID Key(PSHWINDOW w, PKEY_EVENT k)
     if (k->Code == 0x01 && !k->E0) { if (Page) Back(FALSE); else ShCloseWindow(w); }
     else if (k->Code == 0x1C && Page) Back(TRUE);
     else if (k->Code == 0x1C && !Page) OpenColor();
+    else if (Page && !IsGlass(Chosen) && k->E0 && (k->Code == 0x48 || k->Code == 0x50)) {   /* up/down the colour schemes */
+        int i = Chosen == SH_CLASSIC_THEME ? 2 : 1;
+        i += k->Code == 0x48 ? -1 : 1;
+        if (i < 0 || i > 2) return;
+        if (i == 0 && !ShAeroCapable(NULL, 0)) { ShDing(); return; }
+        Use(i == 0 ? SH_AERO_THEME : i == 1 ? 0 : SH_CLASSIC_THEME);
+    }
     ShInvalidateWindow(w);
 }
 
