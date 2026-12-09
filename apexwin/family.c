@@ -29,7 +29,7 @@ PCSTR const FamilyMovieRatings[FAMILY_MOVIE_LEVELS] = { "G", "PG", "PG-13", "R",
 /* games ApexOS knows, and their ratings (Apex Family Controls can change these) */
 static const struct { PCSTR Name; UCHAR Rating; } KnownGames[] = {
     { "Solitaire", 1 }, { "Minesweeper", 1 }, { "3D Pinball", 1 }, { "FreeCell", 1 }, { "Hearts", 1 }, { "Reversi", 1 },
-    { "War", 1 }, { "ClassiCube", 2 }, { "UZDoom", 4 }, { "Doom", 4 },
+    { "War", 1 }, { "Chess Titans", 1 }, { "Purble Pairs", 0 }, { "InkBall", 1 }, { "Hold 'em", 3 }, { "Spider Solitaire", 1 }, { "Mahjong", 1 }, { "ClassiCube", 2 }, { "UZDoom", 4 }, { "Doom", 4 },
 };
 
 static FAMILY_RULES Rules[SH_MAX_ACCOUNTS];

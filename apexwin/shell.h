@@ -550,6 +550,8 @@ ULONG ShContactsList(PCHAR Out, ULONG Size);
 VOID  MailComposeTo(PCSTR Address);              /* mail99.c */
 extern SHWINDOW SnippingWindow, SoundRecorderWindow, SpeechRecWindow;   /* vistaacc.c */
 VOID  VistaAccInitialize(VOID);
+extern SHWINDOW ChessWindow, PurbleWindow, InkBallWindow, HoldemWindow;   /* vistagames.c */
+VOID  VistaGamesInitialize(VOID);
 VOID  ShReliabilityStart(VOID);
 VOID  ShReliabilityCleanExit(VOID);
 VOID  ShReliabilityInstall(PCSTR Program, BOOLEAN Removed);
