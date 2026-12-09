@@ -243,7 +243,7 @@ static RECT MenuRect(RECT c, int i)
 }
 static const struct { int Id; PCSTR Label; } Tools[] = {
     { ML_NEW, "New Mail" }, { 0, NULL }, { ML_REPLY, "Reply" }, { ML_REPLYALL, "Reply All" }, { ML_FWD, "Forward" }, { 0, NULL },
-    { ML_DELETE, "Delete" }, { 0, NULL }, { ML_SENDRECV, "Send/Recv" }, { 0, NULL }, { ML_ADDR, "Addresses" },
+    { ML_DELETE, "Delete" }, { 0, NULL }, { ML_SENDRECV, "Send/Recv" }, { 0, NULL }, { ML_ADDR, "Contacts" },
 };
 #define TBW 62
 static RECT ToolRect(RECT c, int id)
@@ -323,6 +323,7 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
     }
     GdiFillRect(s, MakeRect(c.left, c.top + MENU_H - 1, c.right - c.left, 1), SHADOW);
     GdiFillRect(s, MakeRect(c.left, c.top + MENU_H, c.right - c.left, 1), RGB(255, 255, 255));
+    if (ShStyle == STYLE_AERO) GdiGradientRect(s, MakeRect(c.left, c.top + MENU_H, c.right - c.left, TOOL_H), RGB(244, 248, 254), RGB(210, 226, 246));   /* ApexOS 2008: Vista's light-blue toolbar */
     LONG x = c.left + 4;
     for (ULONG i = 0; i < ARRAYSIZE(Tools); i++) {
         int id = Tools[i].Id;
@@ -340,7 +341,7 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
     GdiFillRect(s, MakeRect(c.left, c.top + MENU_H + TOOL_H - 1, c.right - c.left, 1), RGB(255, 255, 255));
     /* the folder's name in a dark band, as the programs of the time had it */
     RECT band = MakeRect(c.left + 2, c.top + MENU_H + TOOL_H + 1, c.right - c.left - 4, 21);
-    GdiFillRect(s, band, SHADOW);
+    if (ShStyle == STYLE_AERO) GdiGradientRect(s, band, RGB(96, 140, 200), RGB(40, 80, 150)); else GdiFillRect(s, band, SHADOW);
     FontDraw(s, Apxw.FontUiBold, band.left + 8, band.top + 15, FolderNames[Folder], RGB(255, 255, 255));
     /* the folders */
     RECT fr = FolderRect(c);
@@ -563,7 +564,7 @@ static VOID Click(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
     case ML_FWD: Command(w, MC_FWD); return;
     case ML_DELETE: Command(w, MC_DELETE); return;
     case ML_SENDRECV: Command(w, MC_SENDRECV); return;
-    case ML_ADDR: strcpy(Status, "The Address Book is empty."); break;
+    case ML_ADDR: ShOpenWindow(&ContactsWindow); break;          /* ApexOS 2008: Contacts */
     default:
         if (id >= ML_FOLDER && id < ML_FOLDER + F_COUNT) { Command(w, MC_FOLDER + id - ML_FOLDER); return; }
         if (id >= ML_MSG && id < ML_MSG + MAX_MSG) {
@@ -757,3 +758,6 @@ VOID MailInitialize(VOID)
     w->Key = CpKey;
     ShRegisterWindow(w);
 }
+
+/* ApexOS 2008: Contacts' E-mail button - a new message to them */
+VOID MailComposeTo(PCSTR Address) { ComposeOpen(Address, "", ""); }

@@ -544,6 +544,10 @@ extern SHWINDOW VistaCpWindows[VC_COUNT];
 VOID  VistaCpInitialize(VOID);
 extern SHWINDOW PhotoGalleryWindow;          /* photogal.c */
 VOID  PhotoGalleryInitialize(VOID);
+extern SHWINDOW ContactsWindow, CalendarWindow;   /* contacts.c */
+VOID  ContactsInitialize(VOID);
+ULONG ShContactsList(PCHAR Out, ULONG Size);
+VOID  MailComposeTo(PCSTR Address);              /* mail99.c */
 VOID  ShReliabilityStart(VOID);
 VOID  ShReliabilityCleanExit(VOID);
 VOID  ShReliabilityInstall(PCSTR Program, BOOLEAN Removed);
