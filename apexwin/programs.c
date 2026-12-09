@@ -52,6 +52,8 @@ static const SH_PROGRAM BuiltIn[] = {
     { "Purble Pairs", "purbleplace.exe", "Turn the tiles over two at a time and find the pairs", &ShIcons.Cards, &PurbleWindow, NULL, PC_GAMES, FALSE },
     { "InkBall", "inkball.exe", "Draw ink to steer each ball into the hole of its colour", &ShIcons.Cards, &InkBallWindow, NULL, PC_GAMES, FALSE },
     { "Hold 'em", "holdem.exe", "Texas Hold 'em poker against three computer players", &ShIcons.Cards, &HoldemWindow, NULL, PC_GAMES, FALSE },
+    { "Apex Movie Maker", "moviemk.exe", "Make a movie of your pictures and publish it", &ShIcons.Media, &MovieMakerWindow, NULL, PC_MAIN, FALSE },
+    { "Apex DVD Maker", "dvdmaker.exe", "Put your pictures on a disc with a menu", &ShIcons.Cd, &DvdMakerWindow, NULL, PC_MAIN, FALSE },
     { "Network and Sharing Center", "netcenter", "Your network, its connection to the Internet, and sharing", &ShIcons.Network, &VistaCpWindows[VC_NET], NULL, PC_CONTROL, FALSE },
     { "Ease of Access Center", "utilman.exe", "Magnifier, Narrator, the On-Screen Keyboard and every setting to make the computer easier to use", &ShIcons.Ease, &VistaCpWindows[VC_EASE], NULL, PC_ACCESSORIES, FALSE },
     { "Mobility Center", "mblctr.exe", "Volume, battery, wireless, presentation settings: everything for a laptop at a glance", &ShIcons.Pc, &VistaCpWindows[VC_MOBILITY], NULL, PC_ACCESSORIES, FALSE },

@@ -552,6 +552,8 @@ extern SHWINDOW SnippingWindow, SoundRecorderWindow, SpeechRecWindow;   /* vista
 VOID  VistaAccInitialize(VOID);
 extern SHWINDOW ChessWindow, PurbleWindow, InkBallWindow, HoldemWindow;   /* vistagames.c */
 VOID  VistaGamesInitialize(VOID);
+extern SHWINDOW MovieMakerWindow, DvdMakerWindow;   /* moviemk.c */
+VOID  MovieMakerInitialize(VOID);
 VOID  ShReliabilityStart(VOID);
 VOID  ShReliabilityCleanExit(VOID);
 VOID  ShReliabilityInstall(PCSTR Program, BOOLEAN Removed);
