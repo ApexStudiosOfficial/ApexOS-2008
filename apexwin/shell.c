@@ -5616,6 +5616,7 @@ VOID DesktopThread(PVOID Context)
     VistaCpInitialize();                         /* ApexOS 2008: Network and Sharing Center, Mobility Center and the rest */
     PhotoGalleryInitialize();                    /* ApexOS 2008: Apex Photo Gallery */
     ContactsInitialize();                        /* ApexOS 2008: Contacts and Apex Calendar */
+    VistaAccInitialize();                        /* ApexOS 2008: Snipping Tool, Sound Recorder, Speech Recognition */
     MailInitialize();                            /* Apex99: Apex Mail */
     HardwareInitialize();
     FontViewInitialize();
