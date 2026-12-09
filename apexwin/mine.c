@@ -414,7 +414,7 @@ static VOID DrawCell(PSHWINDOW w, PSURFACE s, RECT c, int i)
                                         RGB(130, 20, 20), RGB(0, 128, 128), RGB(0, 0, 0), RGB(110, 110, 110) };
     if (Open[i] || ShowPressed(w, i)) {
         BOOLEAN boom = i == Exploded;
-        GdiFillRect(s, r, boom ? RGB(255, 0, 0) : RGB(192, 192, 192));
+        GdiFillRect(s, r, boom ? RGB(255, 0, 0) : ShStyle == STYLE_AERO ? RGB(224, 232, 244) : RGB(192, 192, 192));
         GdiFillRect(s, MakeRect(r.left, r.top, CELL, 1), RGB(128, 128, 128));
         GdiFillRect(s, MakeRect(r.left, r.top, 1, CELL), RGB(128, 128, 128));
         if (!Open[i]) return;
@@ -426,10 +426,16 @@ static VOID DrawCell(PSHWINDOW w, PSURFACE s, RECT c, int i)
         }
         return;
     }
-    /* an unopened square: grey and raised, two pixels of edge, as in its day */
-    GdiFillRect(s, r, RGB(192, 192, 192));
-    Cl99Edge(s, r, RGB(255, 255, 255), RGB(128, 128, 128));
-    Cl99Edge(s, InflateRectR(r, -1), RGB(255, 255, 255), RGB(128, 128, 128));
+    /* an unopened square: grey and raised, two pixels of edge, as in its day (ApexOS 2008 with Aero: Vista's glossy blue tile) */
+    if (ShStyle == STYLE_AERO) {
+        BOOLEAN hot = w->Hot && CellRect(c, i).left <= ShMouseX && ShMouseX < CellRect(c, i).right && CellRect(c, i).top <= ShMouseY && ShMouseY < CellRect(c, i).bottom;
+        GdiRoundRect(s, InflateRectR(r, -1), 3, hot ? RGB(130, 200, 255) : RGB(90, 150, 230), hot ? RGB(40, 110, 210) : RGB(30, 80, 170));
+        GdiRoundRect(s, MakeRect(r.left + 2, r.top + 2, CELL - 4, CELL / 2 - 2), 2, ARGB(120, 255, 255, 255), ARGB(20, 255, 255, 255));
+    } else {
+        GdiFillRect(s, r, RGB(192, 192, 192));
+        Cl99Edge(s, r, RGB(255, 255, 255), RGB(128, 128, 128));
+        Cl99Edge(s, InflateRectR(r, -1), RGB(255, 255, 255), RGB(128, 128, 128));
+    }
     if (Mark[i] == 1) {
         DrawFlag(s, r);
         if (Wrong[i]) {                                               /* a flag on a square without a mine */

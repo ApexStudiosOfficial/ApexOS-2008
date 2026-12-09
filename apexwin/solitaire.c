@@ -550,7 +550,8 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
             GdiSetClip(s, &old);
         }
     } else {
-        GdiFillRect(s, felt, RGB(0, 128, 0));
+        if (ShStyle == STYLE_AERO) GdiGradientRect(s, felt, RGB(30, 130, 60), RGB(8, 70, 30));   /* ApexOS 2008: Vista's deeper felt, lit from above */
+        else GdiFillRect(s, felt, RGB(0, 128, 0));
         /* stock */
         RECT sr = StockRect(c);
         if (G.StockN) DrawBack(s, sr.left, sr.top);
