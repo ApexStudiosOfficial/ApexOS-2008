@@ -176,49 +176,57 @@ VOID XpSetAutoUpdates(BOOLEAN On)
 
 /* ================================================================ Security Center */
 enum { SC_ROW = EL_FIRST, SC_MANAGE = EL_FIRST + 10, SC_RES = EL_FIRST + 20 };
-#define SC_PANE 180
-static RECT ScRow(RECT c, int i) { return MakeRect(c.left + SC_PANE + 20, c.top + 120 + i * 46, c.right - c.left - SC_PANE - 40, 38); }
-static RECT ScManage(RECT c, int i) { return MakeRect(c.left + SC_PANE + 40 + (i % 2) * 200, c.top + 290 + (i / 2) * 22, 190, 18); }
-static RECT ScRes(RECT c, int i) { return MakeRect(c.left + 14, c.top + 116 + i * 22, SC_PANE - 20, 18); }
-static PCSTR const ScManageNames[4] = { "Apex Firewall", "Automatic Updates", "Apex Security", "Internet Options" };
+#define SC_PANE 200
+static RECT ScRow(RECT c, int i) { return MakeRect(c.left + SC_PANE + 20, c.top + 84 + i * 58, c.right - c.left - SC_PANE - 40, 50); }
+static RECT ScManage(RECT c, int i) { return MakeRect(c.left + 36, c.top + 20 + i * 24, SC_PANE - 44, 18); }
+static RECT ScRes(RECT c, int i) { return MakeRect(c.left + 14, c.top + 192 + i * 22, SC_PANE - 20, 18); }
+static PCSTR const ScManageNames[4] = { "Apex Firewall", "Automatic Updates", "Apex Defender", "Internet Options" };
 static PCSTR const ScResNames[3] = { "Get the latest security information", "Check for updates", "Get help about Security Center" };
 
 static VOID ScPaint(PSHWINDOW w, PSURFACE s, RECT c)
 {
+    /* ApexOS 2008: Vista's Security Center - the pale task pane, and a bar for each essential, its state in colour */
     GdiFillRect(s, c, WHITE);
-    Banner(s, c, 80, "Security Center", "Help protect your PC");
-    RECT pane = MakeRect(c.left, c.top + 80, SC_PANE, c.bottom - c.top - 80);
-    GdiGradientRect(s, pane, RGB(123, 162, 231), RGB(99, 117, 214));
-    FontDraw(s, Apxw.FontUiBold, pane.left + 14, pane.top + 24, "Resources", WHITE);
+    RECT pane = MakeRect(c.left, c.top, SC_PANE, c.bottom - c.top);
+    GdiGradientRect(s, pane, RGB(225, 237, 252), RGB(196, 216, 242));
+    for (int i = 0; i < 4; i++) {
+        RECT r = ScManage(c, i);
+        BOOLEAN hot = w->Hot == SC_MANAGE + i;
+        GdiDrawImageScaled(s, i == 2 ? ShIcons.Security16 : i == 3 ? ShIcons.Browser16 : ShIcons.Shield16, MakeRect(r.left - 22, r.top + 1, 16, 16), 255);
+        FontDrawFit(s, Apxw.FontUi, r.left, r.top + 13, ScManageNames[i], hot ? RGB(51, 153, 255) : RGB(0, 102, 204), r.right - r.left);
+    }
+    FontDraw(s, Apxw.FontUiBold, pane.left + 14, c.top + 180, "See also", RGB(30, 57, 91));
     for (int i = 0; i < 3; i++) {
         RECT r = ScRes(c, i);
-        BOOLEAN hot = w->Hot == SC_RES + i;
-        FontDrawFit(s, Apxw.FontUi, r.left, r.top + 13, ScResNames[i], hot ? RGB(255, 240, 160) : WHITE, r.right - r.left);
+        FontDrawFit(s, Apxw.FontUi, r.left, r.top + 13, ScResNames[i], w->Hot == SC_RES + i ? RGB(51, 153, 255) : RGB(0, 102, 204), r.right - r.left);
     }
     LONG x = c.left + SC_PANE + 20;
-    FontDraw(s, Apxw.FontDisplay, x, c.top + 112, "Security essentials", BLUE_D);
-    NET_CONFIG nc; (void)nc;
-    BOOLEAN on[3] = { NetFwEnabled, AuAuto, SecRealTimeOn() };
-    static PCSTR const names[3] = { "Firewall", "Automatic Updates", "Virus Protection" };
-    for (int i = 0; i < 3; i++) {
+    if (ShIcons.Shield) GdiDrawImageScaled(s, ShIcons.Shield, MakeRect(x, c.top + 16, 40, 40), 255);
+    FontDraw(s, Apxw.FontDisplay, x + 50, c.top + 40, "Security essentials", RGB(0, 51, 153));
+    FontDrawFit(s, Apxw.FontUi, x + 50, c.top + 60, "To help protect your computer, make sure the four security essentials below are marked On or OK.",
+                RGB(90, 100, 120), c.right - x - 70);
+    BOOLEAN on[4] = { NetFwEnabled, AuAuto, SecRealTimeOn(), TRUE };
+    static PCSTR const names[4] = { "Firewall", "Automatic updating", "Malware protection", "Other security settings" };
+    static PCSTR const okText[4] = { "Apex Firewall is actively protecting your computer.", "Apex Update installs the latest updates as they come out.",
+                                     "Apex Defender is protecting your computer from viruses and spyware.", "Internet security settings and User Account Control are set to the recommended levels." };
+    static PCSTR const offText[4] = { "Apex Firewall is off: other computers can reach this one freely.", "Automatic updating is off: updates aren't installed.",
+                                      "Apex Defender's real-time protection is off.", "" };
+    for (int i = 0; i < 4; i++) {
         RECT r = ScRow(c, i);
-        r.top += 14; r.bottom += 14;
-        GdiRoundRect(s, r, 4, on[i] ? RGB(232, 246, 228) : RGB(252, 232, 222), on[i] ? RGB(200, 232, 190) : RGB(246, 196, 176));
-        GdiRoundFrame(s, r, 4, on[i] ? RGB(120, 180, 100) : RGB(220, 120, 90));
-        if (ShIcons.Shield) GdiDrawImageScaled(s, ShIcons.Shield, MakeRect(r.left + 8, r.top + 4, 30, 30), 255);
-        FontDraw(s, Apxw.FontUiBold, r.left + 48, r.top + 24, names[i], BLACK);
-        RECT badge = MakeRect(r.right - 80, r.top + 8, 64, 22);
-        GdiRoundRect(s, badge, 11, on[i] ? RGB(120, 210, 90) : RGB(250, 110, 80), on[i] ? RGB(40, 150, 30) : RGB(200, 50, 30));
-        PCSTR t = on[i] ? "ON" : "OFF";
-        FontDraw(s, Apxw.FontUiBold, (badge.left + badge.right) / 2 - FontMeasure(Apxw.FontUiBold, t) / 2, badge.top + 16, t, WHITE);
+        GdiGradientRect(s, MakeRect(r.left, r.top, r.right - r.left, 22), on[i] ? RGB(236, 248, 232) : RGB(254, 236, 230), on[i] ? RGB(214, 238, 206) : RGB(248, 208, 196));
+        GdiFillRect(s, MakeRect(r.left, r.top + 21, r.right - r.left, 1), on[i] ? RGB(150, 200, 130) : RGB(220, 130, 110));
+        FontDraw(s, Apxw.FontUiBold, r.left + 8, r.top + 16, names[i], BLACK);
+        PCSTR t = i == 3 ? "OK" : on[i] ? "On" : "Off";
+        ULONG col = on[i] ? RGB(30, 130, 40) : RGB(200, 40, 20);
+        GdiRoundRect(s, MakeRect(r.right - 70, r.top + 6, 10, 10), 5, on[i] ? RGB(120, 220, 110) : RGB(250, 110, 90), col);
+        FontDraw(s, Apxw.FontUiBold, r.right - 54, r.top + 16, t, col);
+        FontDrawFit(s, Apxw.FontUi, r.left + 8, r.top + 38, on[i] ? okText[i] : offText[i], RGB(40, 40, 40), r.right - r.left - 16);
     }
-    FontDraw(s, Apxw.FontUiBold, x, c.top + 280, "Manage security settings for:", BLUE_D);
-    for (int i = 0; i < 4; i++) { RECT r = ScManage(c, i); r.top += 10; r.bottom += 10; Link(s, r.left, r.top + 13, ScManageNames[i], w->Hot == SC_MANAGE + i, r.right - r.left); }
 }
 static int ScHit(PSHWINDOW w, LONG x, LONG y, RECT c)
 {
     UNREFERENCED_PARAMETER(w);
-    for (int i = 0; i < 4; i++) { RECT r = ScManage(c, i); r.top += 10; r.bottom += 10; if (PtInRect(&r, x, y)) return SC_MANAGE + i; }
+    for (int i = 0; i < 4; i++) { RECT r = ScManage(c, i); if (PtInRect(&r, x, y)) return SC_MANAGE + i; }
     for (int i = 0; i < 3; i++) { RECT r = ScRes(c, i); if (PtInRect(&r, x, y)) return SC_RES + i; }
     return 0;
 }
@@ -246,31 +254,31 @@ enum { HC_TOPIC = EL_FIRST, HC_TASK = EL_FIRST + 30, HC_HOME = EL_FIRST + 40, HC
 static int HcArticle = -1;
 static const struct { PCSTR Title; PAPXIMAGE *Icon; PCSTR Text; } Topics[] = {
     { "What's new in ApexOS 2008", &ShIcons.Pc,
-      "ApexOS 2008 brings the Kid's Toy look: matte blue plastic title bars, a new Start menu with Internet and E-mail at the top, "
-      "and your most-used programs under them.\n\nControl Panel opens in Category View, Explorer shows the tasks you can do on its "
-      "left, similar taskbar buttons group together, and Thundershock 6 blocks pop-up windows." },
+      "ApexOS 2008 brings Aero: glass windows, live thumbnails on the taskbar and Flip 3D (Win+Tab). On computers that can't run "
+      "Aero, ApexOS Basic gives the same look without the glass.\n\nThe Start menu searches as you type, Explorer has a breadcrumb "
+      "address bar and a search box, the Sidebar holds gadgets, and the Welcome Center helps you get started." },
     { "Music, video, games, and photos", &ShIcons.Media,
       "Play music and videos with Media Player, look at your pictures in the picture viewer, and play Solitaire, FreeCell, "
       "Minesweeper, Mahjong, War and 3D Pinball from All Programs > Games." },
     { "Networking and the Web", &ShIcons.Network,
-      "Apex Thundershock 6 takes you to the Web. Network Connections in Control Panel shows your connection and its address. "
-      "If a page opens a pop-up window, the yellow Information Bar tells you, and you can see it anyway." },
+      "Apex Thundershock 7 takes you to the Web, with tabs. The Network and Sharing Center shows how this computer reaches the "
+      "Internet, and fixes the connection when it doesn't (Diagnose and repair)." },
     { "Working remotely", &ShIcons.Rdp,
       "Remote Desktop lets you use another computer from this one. Ask the other computer's owner to allow it first." },
     { "Customizing your computer", &ShIcons.Display,
-      "Right-click the desktop and choose Properties to pick a theme, a background, a screen saver, and the colour scheme: "
-      "Blue, Olive Green or Silver. Choose Windows Classic style for the look of Apex99." },
+      "Right-click the desktop and choose Personalize to change the colour of your windows, the desktop background, the "
+      "screen saver, the sounds and the theme. ApexOS Classic gives the look of Apex99." },
     { "Accessibility", &ShIcons.Ease,
-      "Magnifier shows a bigger copy of what's under the pointer across the top of the screen. The On-Screen Keyboard lets "
-      "you type with the mouse. Both are in All Programs > Accessories > Accessibility." },
+      "The Ease of Access Center starts Magnifier, Narrator, the On-Screen Keyboard and high contrast, and has every setting that "
+      "makes the computer easier to see, hear and use." },
     { "Printing and faxing", &ShIcons.Printer,
       "Printers and Faxes, on the Start menu, shows your printers. ApexOS 2008 can print to a PDF file as well." },
     { "Performance and maintenance", &ShIcons.Admin,
-      "Disk Management, Event Viewer and the other Administrative Tools are in Control Panel > Performance and Maintenance. "
-      "System Restore can take your computer back to how it was earlier." },
+      "Performance Information and Tools rates your computer (the ApexOS Experience Index). Reliability Monitor shows how stable it "
+      "has been, and the Backup and Restore Center keeps copies of your files." },
     { "Security and privacy", &ShIcons.Shield,
-      "Security Center shows whether your firewall, Automatic Updates and virus protection are on. Turn on all three to help "
-      "protect your computer." },
+      "Security Center shows whether your firewall, automatic updating and Apex Defender are on. User Account Control asks "
+      "before anything changes the computer, and Parental Controls set limits for the children's accounts." },
     { "Fixing a problem", &ShIcons.MbQuestion,
       "If a program stops responding, press Ctrl+Alt+Delete to open Task Manager and end it. If your computer won't start "
       "properly, start it from the ApexOS 2008 disc and choose Repair." },
@@ -361,14 +369,16 @@ enum { TR_BACK = EL_FIRST, TR_NEXT, TR_CLOSE };
 static int Slide;
 static const struct { PCSTR Title; PCSTR Text; PAPXIMAGE *Icon; } Slides[] = {
     { "Welcome to ApexOS 2008", "Take a few minutes to see what's new. Click Next to begin, or Close to start using your computer.", NULL },
-    { "The Start menu", "Click start, at the bottom left, to open the Start menu. Internet and E-mail are at the top, your most-used "
-      "programs below them, and My Documents, My Computer and Control Panel on the right. All Programs lists everything.", &ShIcons.Taskbar },
-    { "Your desktop and taskbar", "Each open window has a button on the taskbar. When the taskbar fills up, the windows of one program share "
-      "a button: click it to pick the one you want.", &ShIcons.Display },
-    { "Your files", "My Documents keeps your files, My Pictures your photos, My Music your songs. The tasks down the left of each folder "
-      "show what you can do: make a new folder, copy, move or delete.", &ShIcons.FDocuments },
-    { "The Internet", "Apex Thundershock 6 takes you to the Web, and blocks pop-up windows you didn't ask for.", &ShIcons.Browser },
-    { "Staying safe", "Security Center shows whether your firewall, Automatic Updates and virus protection are on. Keep all three on.", &ShIcons.Shield },
+    { "The Start menu", "Click the orb at the bottom left to open the Start menu, and just start typing: Start Search finds programs, "
+      "files and settings as you type. All Programs opens right inside the menu.", &ShIcons.Taskbar },
+    { "Aero and Flip 3D", "Point at a taskbar button to see a live thumbnail of its window. Press Win+Tab for Flip 3D: your windows in "
+      "a stack you can flip through. Aero needs a good graphics card; ApexOS Basic looks the same without the glass.", &ShIcons.Display },
+    { "Your files", "Explorer shows where you are as a breadcrumb: click any part to go back to it. The search box at the top right "
+      "finds things in the folder you're in, and the details pane at the bottom tells you about what you've picked.", &ShIcons.FDocuments },
+    { "The Sidebar", "Gadgets live in the Sidebar at the right of the screen: a clock, a slide show, the CPU meter, the weather and "
+      "notes. Right-click the desktop and choose Gadgets to add more.", &ShIcons.Pc },
+    { "Staying safe", "User Account Control asks before anything changes your computer. Security Center shows whether your firewall, "
+      "automatic updating and Apex Defender are on: keep them all on.", &ShIcons.Shield },
     { "Have fun!", "That's the tour. Enjoy ApexOS 2008! You can take it again any time from All Programs > Accessories.", NULL },
 };
 #define SLIDES ((int)ARRAYSIZE(Slides))
@@ -455,7 +465,7 @@ VOID XpExtrasInitialize(VOID)
     w->Paint = AuPaint; w->HitTest = AuHit; w->Click = AuClick; w->Tick = AuTick;
     ShRegisterWindow(w);
     w = &SecurityCenterWindow;
-    Setup(w, "Security Center", ShIcons.Shield16, 640, 400);
+    Setup(w, "Security Center", ShIcons.Shield16, 700, 400);
     w->Paint = ScPaint; w->HitTest = ScHit; w->Click = ScClick; w->Tick = ScTick;
     ShRegisterWindow(w);
     w = &HelpCenterWindow;

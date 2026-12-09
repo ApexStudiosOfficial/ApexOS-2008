@@ -42,7 +42,14 @@ static const SH_PROGRAM BuiltIn[] = {
     { "Files and Settings Transfer Wizard", "migwiz.exe", "Move your files and settings from your old computer", &ShIcons.Pc, &FastWizWindow, NULL, PC_SYSTEM, FALSE },
     { "CD Writing Wizard", "cdburn.exe", "Write the files waiting for the CD", &ShIcons.Cd, &CdWizWindow, NULL, PC_ACCESSORIES, FALSE },
     { "Welcome Center", "welcomecenter", "Get started with ApexOS 2008", &ShIcons.Pc, &WelcomeWindow, NULL, PC_ACCESSORIES, FALSE },
-    { "Welcome Center", "welcomecenter", "Get started with ApexOS 2008", &ShIcons.Pc, &WelcomeWindow, NULL, PC_ACCESSORIES, FALSE },
+    { "Network and Sharing Center", "netcenter", "Your network, its connection to the Internet, and sharing", &ShIcons.Network, &VistaCpWindows[VC_NET], NULL, PC_CONTROL, FALSE },
+    { "Ease of Access Center", "utilman.exe", "Magnifier, Narrator, the On-Screen Keyboard and every setting to make the computer easier to use", &ShIcons.Ease, &VistaCpWindows[VC_EASE], NULL, PC_ACCESSORIES, FALSE },
+    { "Mobility Center", "mblctr.exe", "Volume, battery, wireless, presentation settings: everything for a laptop at a glance", &ShIcons.Pc, &VistaCpWindows[VC_MOBILITY], NULL, PC_ACCESSORIES, FALSE },
+    { "Sync Center", "mobsync.exe", "Keep your Documents in sync with a copy", &ShIcons.Copy, &VistaCpWindows[VC_SYNC], NULL, PC_ACCESSORIES, FALSE },
+    { "Performance Information and Tools", "perfinfo", "The ApexOS Experience Index: rate your computer", &ShIcons.System, &VistaCpWindows[VC_PERF], NULL, PC_SYSTEM, FALSE },
+    { "Reliability Monitor", "perfmon.exe", "How stable this computer has been over the last four weeks", &ShIcons.Events, &VistaCpWindows[VC_RELIAB], NULL, PC_SYSTEM, FALSE },
+    { "Backup and Restore Center", "sdclt.exe", "Back up your files, restore them, and System Restore", &ShIcons.Hdd, &VistaCpWindows[VC_BACKUP], NULL, PC_SYSTEM, FALSE },
+    { "Parental Controls", "wpcui.cpl", "Time limits, games, films and programs for the children's accounts", &ShIcons.Users, &VistaCpWindows[VC_PARENTAL], NULL, PC_CONTROL, FALSE },
     { "Search", "search", "Find files and folders on this computer", &ShIcons.Folder, &SearchCompWindow, NULL, PC_ACCESSORIES, FALSE },
     { "Spider Solitaire", "spider.exe", "Build runs from king to ace with two decks", &ShIcons.Cards, &SpiderWindow, NULL, PC_GAMES, FALSE },
     { "Hearts", "mshearts.exe", "Don't take the hearts or the queen of spades", &ShIcons.Cards, &HeartsWindow, NULL, PC_GAMES, FALSE },
@@ -55,7 +62,7 @@ static const SH_PROGRAM BuiltIn[] = {
     { "Event Viewer", "eventvwr.exe", "The system's event log: errors, warnings and information", &ShIcons.Events, NULL, OpenEventViewer, PC_CONTROL, FALSE },
     { "Theme Creator", "themecreator.exe", "Make your own theme and share it as a .apxtheme file", &ShIcons.Palette, &ThemeCreatorWindow, NULL, PC_ACCESSORIES, FALSE },
     { "Connect to a Network", "netconnect", "Wired and wireless networks in range: connect or disconnect", &ShIcons.Network, NULL, OpenNetChooser, PC_MAIN, FALSE },
-    { "Apex Security", "apexsec.exe", "Antivirus: scan for threats, quarantine, real-time protection", &ShIcons.Security, &SecurityWindow, NULL, PC_SYSTEM, FALSE },
+    { "Apex Defender", "apexsec.exe", "Protection against viruses and spyware: scans, quarantine, real-time protection", &ShIcons.Security, &SecurityWindow, NULL, PC_SYSTEM, FALSE },
     { "System Restore", "rstrui.exe", "Undo system changes with a restore point", &ShIcons.CPanel, &SystemRestoreWindow, NULL, PC_SYSTEM, FALSE },
     { "About ApexOS 2008", "apxver.exe", "The version of ApexOS 2008, and who it's licensed to", &ShIcons.Pc, &ApxVerWindow, NULL, PC_SYSTEM, FALSE },
     { "System Information", "msinfo32.exe", "Your computer's hardware and status", &ShIcons.Pc, NULL, OpenSystem, PC_SYSTEM, FALSE },
@@ -116,7 +123,7 @@ static PCSTR ProgramComponent(const SH_PROGRAM *p)
     static const struct { PCSTR Exe, Component; } map[] = {
         { "mspaint.exe", "Paint" }, { "iexplore.exe", "Browser" }, { "photos.exe", "Media" }, { "wmplayer.exe", "Media" },
         { "sol.exe", "Games" }, { "winmine.exe", "Games" }, { "pinball.exe", "Games" },
-    };                                  /* Administrative Tools and Apex Security aren't Setup choices: always there */
+    };                                  /* Administrative Tools and Apex Defender aren't Setup choices: always there */
     if (!p->Exe || p->Path) return NULL;                       /* an installed program */
     for (ULONG i = 0; i < ARRAYSIZE(map); i++) if (!_stricmp(p->Exe, map[i].Exe)) return map[i].Component;
     return NULL;

@@ -538,6 +538,14 @@ extern SHWINDOW VistaPerWindow;   /* vistaper.c */
 VOID VistaPerInitialize(VOID);
 extern SHWINDOW WelcomeWindow;    /* welcome.c */
 VOID WelcomeInitialize(VOID);
+/* ApexOS 2008: Vista's new Control Panel pages (vistacp.c) */
+enum { VC_NET, VC_EASE, VC_MOBILITY, VC_SYNC, VC_PERF, VC_RELIAB, VC_BACKUP, VC_PARENTAL, VC_COUNT };
+extern SHWINDOW VistaCpWindows[VC_COUNT];
+VOID  VistaCpInitialize(VOID);
+VOID  ShReliabilityStart(VOID);
+VOID  ShReliabilityCleanExit(VOID);
+VOID  ShReliabilityInstall(PCSTR Program, BOOLEAN Removed);
+ULONG ShPreviousVersions(PCWSTR Path, PWCHAR Out, ULONG Max);   /* Out: Max paths of 260 */
 VOID WelcomeAtLogon(VOID);
 VOID CdSendFiles(PCWSTR const *Paths, ULONG Count);
 BOOLEAN CdStagingFolder(PWCHAR Out, ULONG Chars);

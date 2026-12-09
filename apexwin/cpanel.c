@@ -37,7 +37,7 @@ static const CPL_APPLET Applets[] = {
     { "Add/Remove Hardware", "Add, remove and troubleshoot hardware", &ShIcons.Hardware, &AddHardwareWindow, NULL, -1 },
     { "Add/Remove Programs", "Change or remove the programs you've installed", &ShIcons.Setup, &AppWizWindow, NULL, -1 },
     { "Administrative Tools", "Disk Management, Event Viewer, network tests, maintenance", &ShIcons.Admin, &AdminToolsWindow, NULL, FEAT_ADMIN_TOOLS },
-    { "Apex Security", "Antivirus: scans, real-time protection and quarantine", &ShIcons.Security, &SecurityWindow, NULL, -1 },
+    { "Apex Defender", "Antivirus: scans, real-time protection and quarantine", &ShIcons.Security, &SecurityWindow, NULL, -1 },
     { "Apex Firewall", "Which programs may be reached from the network", &ShIcons.Shield, &FirewallWindow, NULL, -1 },
     { "Security Center", "The firewall, Automatic Updates and virus protection at a glance", &ShIcons.Shield, &SecurityCenterWindow, NULL, -1 },
     { "Automatic Updates", "Apex Update: keep ApexOS 2008 up to date", &ShIcons.Network, &ApexUpdateWindow, NULL, -1 },
@@ -59,23 +59,35 @@ static const CPL_APPLET Applets[] = {
     { "Taskbar and Start Menu", "Auto-hide, location, the clock and the Start menu", &ShIcons.Taskbar, &TaskbarPropsWindow, NULL, -1 },
     { "User Accounts", "Accounts, passwords and pictures", &ShIcons.Users, &UserAccountsWindow, NULL, -1 },
     { "Accessibility Options", "Magnifier, the On-Screen Keyboard, high contrast", &ShIcons.Ease, &EaseWindow, NULL, -1 },
+    /* ApexOS 2008: Vista's new pages */
+    { "Personalization", "Window colour, background, screen saver, sounds and the theme", &ShIcons.Display, &VistaPerWindow, NULL, -1 },
+    { "Network and Sharing Center", "How this computer reaches the Internet, and what it shares", &ShIcons.Network, &VistaCpWindows[VC_NET], NULL, -1 },
+    { "Ease of Access Center", "Make the computer easier to see, hear and use", &ShIcons.Ease, &VistaCpWindows[VC_EASE], NULL, -1 },
+    { "Mobility Center", "Volume, battery, wireless and presentation settings", &ShIcons.Pc, &VistaCpWindows[VC_MOBILITY], NULL, -1 },
+    { "Sync Center", "Keep your Documents in sync with a copy", &ShIcons.Copy, &VistaCpWindows[VC_SYNC], NULL, -1 },
+    { "Performance Information and Tools", "Rate your computer: the ApexOS Experience Index", &ShIcons.System, &VistaCpWindows[VC_PERF], NULL, -1 },
+    { "Reliability Monitor", "How stable this computer has been", &ShIcons.Events, &VistaCpWindows[VC_RELIAB], NULL, -1 },
+    { "Backup and Restore Center", "Back up your files and restore them", &ShIcons.Hdd, &VistaCpWindows[VC_BACKUP], NULL, -1 },
+    { "Parental Controls", "Time limits, games and programs for the children's accounts", &ShIcons.Users, &VistaCpWindows[VC_PARENTAL], NULL, -1 },
+    { "Welcome Center", "Get started with ApexOS 2008", &ShIcons.Pc, &WelcomeWindow, NULL, -1 },
 };
 
 /* XP's categories, and the applets in each (by name) */
-#define PANE_W 214
+#define PANE_W 180
 static BOOLEAN ClassicView;
 static int Category = -1;                   /* -1: "Pick a category" */
-static const struct { PCSTR Name; PAPXIMAGE *Icon; PCSTR Applets[6]; } Cats[] = {
-    { "Appearance and Themes", &ShIcons.Themes, { "Display", "Desktop Themes", "Taskbar and Start Menu", "Folder Options", "Fonts" } },
-    { "Network and Internet Connections", &ShIcons.Network, { "Network and Dial-up Connections" } },
-    { "Add or Remove Programs", &ShIcons.Setup, { "Add/Remove Programs" } },
-    { "Sounds, Speech, and Audio Devices", &ShIcons.Speaker, { "Sounds and Multimedia" } },
-    { "Performance and Maintenance", &ShIcons.System, { "System", "Administrative Tools", "System Restore" } },
-    { "Printers and Other Hardware", &ShIcons.Printer, { "Printers", "Keyboard", "Mouse", "Game Controllers", "Add/Remove Hardware" } },
-    { "User Accounts", &ShIcons.Users, { "User Accounts", "Log On Screen" } },
-    { "Date, Time, Language, and Regional Options", &ShIcons.Clock, { "Date/Time" } },
-    { "Accessibility Options", &ShIcons.Ease, { "Accessibility Options" } },
-    { "Security Center", &ShIcons.Shield, { "Security Center", "Apex Firewall", "Apex Security", "Automatic Updates" } },
+/* ApexOS 2008: Vista's categories, and the pages in each (by name) */
+static const struct { PCSTR Name; PAPXIMAGE *Icon; PCSTR Applets[8]; } Cats[] = {
+    { "System and Maintenance", &ShIcons.System, { "Welcome Center", "Backup and Restore Center", "System", "Performance Information and Tools", "Reliability Monitor", "System Restore", "Administrative Tools" } },
+    { "Security", &ShIcons.Shield, { "Security Center", "Automatic Updates", "Apex Firewall", "Apex Defender" } },
+    { "Network and Internet", &ShIcons.Network, { "Network and Sharing Center", "Network and Dial-up Connections", "Sync Center" } },
+    { "Hardware and Sound", &ShIcons.Speaker, { "Sounds and Multimedia", "Printers", "Mouse", "Keyboard", "Game Controllers", "Add/Remove Hardware" } },
+    { "Programs", &ShIcons.Setup, { "Add/Remove Programs" } },
+    { "Mobile PC", &ShIcons.Pc, { "Mobility Center", "Sync Center" } },
+    { "User Accounts and Family Safety", &ShIcons.Users, { "User Accounts", "Parental Controls", "Log On Screen" } },
+    { "Appearance and Personalization", &ShIcons.Themes, { "Personalization", "Display", "Desktop Themes", "Taskbar and Start Menu", "Folder Options", "Fonts" } },
+    { "Clock, Language, and Region", &ShIcons.Clock, { "Date/Time" } },
+    { "Ease of Access", &ShIcons.Ease, { "Ease of Access Center", "Accessibility Options" } },
 };
 #define CAT_COUNT ((int)ARRAYSIZE(Cats))
 
@@ -88,7 +100,7 @@ static int VisCount(VOID)
     return n;
 }
 
-enum { EL_BLANK = EL_FIRST, EL_APPLET, EL_CAT = 200, EL_CATAPP = 240, EL_LINK = 280 };
+enum { EL_BLANK = EL_FIRST, EL_APPLET, EL_CAT = 200, EL_CATAPP = 240, EL_LINK = 280, EL_SUB = 300 };
 static int Sel = -1;                        /* into Vis */
 static LONG ScrollY;
 
@@ -102,48 +114,44 @@ static RECT Area(RECT c) { return (RECT){ c.left + PANE_W, c.top, c.right, c.bot
 static int CatApplets(int Cat, int *Out)
 {
     int n = 0, vc = VisCount();
-    for (int k = 0; k < 6 && Cats[Cat].Applets[k]; k++)
+    for (int k = 0; k < 8 && Cats[Cat].Applets[k]; k++)
         for (int i = 0; i < vc; i++) if (!strcmp(Applets[Vis[i]].Name, Cats[Cat].Applets[k])) { Out[n++] = i; break; }
     return n;
 }
-static RECT CatRect(RECT c, int i) { LONG cw = (c.right - c.left - PANE_W - 48) / 2; return MakeRect(c.left + PANE_W + 24 + (i % 2) * cw, c.top + 66 + (i / 2) * 50, cw - 8, 44); }
-static RECT CatAppRect(RECT c, int i) { LONG cw = (c.right - c.left - PANE_W - 48) / 2; return MakeRect(c.left + PANE_W + 24 + (i % 2) * cw, c.top + 96 + (i / 2) * 50, cw - 8, 44); }
+static RECT CatRect(RECT c, int i) { LONG cw = (c.right - c.left - PANE_W - 48) / 2; return MakeRect(c.left + PANE_W + 24 + (i % 2) * cw, c.top + 20 + (i / 2) * 76, cw - 8, 70); }
+static RECT CatAppRect(RECT c, int i) { LONG cw = (c.right - c.left - PANE_W - 48) / 2; return MakeRect(c.left + PANE_W + 24 + (i % 2) * cw, c.top + 70 + (i / 2) * 58, cw - 8, 52); }
+/* a category's sub-links on Control Panel Home: its first two pages */
+static RECT CatSubRect(RECT c, int i, int k) { RECT r = CatRect(c, i); return MakeRect(r.left + 56, r.top + 30 + k * 18, r.right - r.left - 60, 17); }
 /* the task pane's boxes: "Control Panel" (its links) and "See Also" */
-static int LinkCount(int Box) { return Box == 0 ? (ClassicView || Category < 0 ? 1 : 2) : 2; }
+static int LinkCount(int Box) { return Box == 0 ? 2 : 2; }
 static PCSTR LinkText(int Box, int k)
 {
     if (Box == 1) return k == 0 ? "Apex Update" : "Help and Support";
-    if (!ClassicView && Category >= 0 && k == 0) return "Control Panel Home";
-    return ClassicView ? "Switch to Category View" : "Switch to Classic View";
+    return k == 0 ? "Control Panel Home" : "Classic View";
 }
 static RECT BoxRect(RECT c, int Box)
 {
-    LONG y = c.top + 12;
-    if (Box == 1) y += 30 + LinkCount(0) * 22 + 20;
+    LONG y = c.top + 6;
+    if (Box == 1) y = c.bottom - 30 - LinkCount(1) * 22 - 10;
     return MakeRect(c.left + 12, y, PANE_W - 24, 30 + LinkCount(Box) * 22 + 8);
 }
-static RECT LinkRect(RECT c, int Box, int k) { RECT b = BoxRect(c, Box); return MakeRect(b.left + 10, b.top + 34 + k * 22, b.right - b.left - 16, 20); }
+static RECT LinkRect(RECT c, int Box, int k) { RECT b = BoxRect(c, Box); return MakeRect(b.left + 10, b.top + (Box ? 34 : 12) + k * 22, b.right - b.left - 16, 20); }
 
 static VOID PaintPane(PSHWINDOW w, PSURFACE s, RECT c)
 {
+    /* ApexOS 2008: Vista's pane - pale blue, plain links, the page you're on in bold */
     RECT p = MakeRect(c.left, c.top, PANE_W, c.bottom - c.top);
-    GdiGradientRect(s, p, RGB(123, 162, 231), RGB(99, 117, 214));          /* XP's blue task pane */
-    static PCSTR const titles[2] = { "Control Panel", "See Also" };
+    GdiGradientRect(s, p, RGB(225, 237, 252), RGB(196, 216, 242));
     for (int b = 0; b < 2; b++) {
-        RECT r = BoxRect(c, b), head = MakeRect(r.left, r.top, r.right - r.left, 26);
-        GdiFillRect(s, MakeRect(r.left, r.top + 26, r.right - r.left, r.bottom - r.top - 26), RGB(214, 223, 247));
-        GdiRoundRect(s, head, 5, RGB(255, 255, 255), RGB(198, 211, 247));
-        GdiFillRect(s, MakeRect(head.left, head.bottom - 5, head.right - head.left, 5), RGB(198, 211, 247));
-        FontDraw(s, Apxw.FontUiBold, head.left + 10, head.top + 17, titles[b], RGB(33, 93, 198));
-        GdiRoundFrame(s, r, 0, RGB(255, 255, 255));
+        if (b == 1) FontDraw(s, Apxw.FontUiBold, BoxRect(c, 1).left + 2, BoxRect(c, 1).top + 20, "See also", RGB(30, 57, 91));
         for (int k = 0; k < LinkCount(b); k++) {
             RECT l = LinkRect(c, b, k);
             BOOLEAN hot = w->Hot == EL_LINK + b * 4 + k;
-            PAPXIMAGE ic = b == 1 ? (k == 0 ? ShIcons.Network16 : ShIcons.MbQuestion) : ShIcons.CPanel16;
-            if (ic) GdiDrawImageScaled(s, ic, MakeRect(l.left, l.top + 2, 16, 16), 255);
+            BOOLEAN here = b == 0 && (k == 1) == ClassicView && (k == 1 || Category < 0);
             PCSTR t = LinkText(b, k);
-            FontDrawFit(s, Apxw.FontUi, l.left + 22, l.top + 14, t, hot ? RGB(66, 142, 255) : RGB(33, 93, 198), l.right - l.left - 22);
-            if (hot) GdiFillRect(s, MakeRect(l.left + 22, l.top + 16, MIN(FontMeasure(Apxw.FontUi, t), l.right - l.left - 22), 1), RGB(66, 142, 255));
+            if (here) GdiFillRect(s, MakeRect(l.left - 2, l.top - 1, 4, 20), RGB(0, 102, 204));
+            FontDrawFit(s, here ? Apxw.FontUiBold : Apxw.FontUi, l.left + 8, l.top + 14, t, hot ? RGB(51, 153, 255) : here ? RGB(30, 57, 91) : RGB(0, 102, 204), l.right - l.left - 8);
+            if (hot) GdiFillRect(s, MakeRect(l.left + 8, l.top + 16, MIN(FontMeasure(Apxw.FontUi, t), l.right - l.left - 8), 1), RGB(51, 153, 255));
         }
     }
 }
@@ -152,31 +160,34 @@ static VOID PaintCategories(PSHWINDOW w, PSURFACE s, RECT c)
 {
     RECT a = MakeRect(c.left + PANE_W, c.top, c.right - c.left - PANE_W, c.bottom - c.top);
     GdiFillRect(s, a, RGB(255, 255, 255));
-    if (Category < 0) {
-        FontDraw(s, Apxw.FontDisplay, a.left + 24, a.top + 42, "Pick a category", RGB(84, 106, 178));
-        GdiFillRect(s, MakeRect(a.left + 24, a.top + 52, a.right - a.left - 48, 1), RGB(214, 223, 247));
+    if (Category < 0) {                     /* Control Panel Home: each category in green, its first pages under it */
         for (int i = 0; i < CAT_COUNT; i++) {
             RECT r = CatRect(c, i);
             BOOLEAN hot = w->Hot == EL_CAT + i;
-            if (*Cats[i].Icon) GdiDrawImageScaled(s, *Cats[i].Icon, MakeRect(r.left, r.top + 6, 32, 32), 255);
-            LONG lines = ShDrawWrapped(s, Apxw.FontUi, r.left + 42, r.top + 20, r.right - r.left - 46, Cats[i].Name, hot ? RGB(66, 142, 255) : RGB(33, 93, 198), 2);
-            if (hot) GdiFillRect(s, MakeRect(r.left + 42, r.top + 22, MIN(FontMeasure(Apxw.FontUi, Cats[i].Name), r.right - r.left - 46), 1), RGB(66, 142, 255));
-            UNREFERENCED_PARAMETER(lines);
+            if (*Cats[i].Icon) GdiDrawImageScaled(s, *Cats[i].Icon, MakeRect(r.left, r.top + 4, 48, 48), 255);
+            LONG tw = FontDrawFit(s, Apxw.FontUiBold, r.left + 56, r.top + 20, Cats[i].Name, hot ? RGB(60, 170, 60) : RGB(20, 120, 40), r.right - r.left - 60);
+            if (hot) GdiFillRect(s, MakeRect(r.left + 56, r.top + 22, tw, 1), RGB(60, 170, 60));
+            int list[8], n = CatApplets(i, list);
+            for (int k = 0; k < MIN(n, 2); k++) {
+                RECT l = CatSubRect(c, i, k);
+                BOOLEAN sh = w->Hot == EL_SUB + i * 2 + k;
+                LONG sw = FontDrawFit(s, Apxw.FontUi, l.left, l.top + 13, Applets[Vis[list[k]]].Name, sh ? RGB(51, 153, 255) : RGB(0, 102, 204), l.right - l.left);
+                if (sh) GdiFillRect(s, MakeRect(l.left, l.top + 15, sw, 1), RGB(51, 153, 255));
+            }
         }
         return;
     }
-    if (*Cats[Category].Icon) GdiDrawImageScaled(s, *Cats[Category].Icon, MakeRect(a.left + 24, a.top + 14, 32, 32), 255);
-    FontDrawFit(s, Apxw.FontDisplay, a.left + 66, a.top + 40, Cats[Category].Name, RGB(84, 106, 178), a.right - a.left - 80);
-    GdiFillRect(s, MakeRect(a.left + 24, a.top + 54, a.right - a.left - 48, 1), RGB(214, 223, 247));
-    FontDraw(s, Apxw.FontUiBold, a.left + 24, a.top + 80, "Pick a Control Panel icon", RGB(84, 106, 178));
+    if (*Cats[Category].Icon) GdiDrawImageScaled(s, *Cats[Category].Icon, MakeRect(a.left + 24, a.top + 12, 40, 40), 255);
+    FontDrawFit(s, Apxw.FontDisplay, a.left + 74, a.top + 40, Cats[Category].Name, RGB(0, 51, 153), a.right - a.left - 90);
     int list[8], n = CatApplets(Category, list);
     for (int k = 0; k < n; k++) {
         RECT r = CatAppRect(c, k);
         const CPL_APPLET *ap = &Applets[Vis[list[k]]];
         BOOLEAN hot = w->Hot == EL_CATAPP + k;
-        if (*ap->Icon) GdiDrawImageScaled(s, *ap->Icon, MakeRect(r.left, r.top + 6, 32, 32), 255);
-        FontDrawFit(s, Apxw.FontUi, r.left + 42, r.top + 20, ap->Name, hot ? RGB(66, 142, 255) : RGB(33, 93, 198), r.right - r.left - 46);
-        FontDrawFit(s, Apxw.FontSmall, r.left + 42, r.top + 36, ap->Description, RGB(110, 110, 110), r.right - r.left - 46);
+        if (*ap->Icon) GdiDrawImageScaled(s, *ap->Icon, MakeRect(r.left, r.top + 4, 40, 40), 255);
+        LONG tw = FontDrawFit(s, Apxw.FontUiBold, r.left + 50, r.top + 18, ap->Name, hot ? RGB(60, 170, 60) : RGB(20, 120, 40), r.right - r.left - 54);
+        if (hot) GdiFillRect(s, MakeRect(r.left + 50, r.top + 20, tw, 1), RGB(60, 170, 60));
+        FontDrawFit(s, Apxw.FontUi, r.left + 50, r.top + 36, ap->Description, RGB(90, 100, 120), r.right - r.left - 54);
     }
 }
 static int Columns(RECT c) { return (int)MAX(1, (c.right - c.left - 12) / CELL_W); }
@@ -264,7 +275,13 @@ static int HitTest(PSHWINDOW w, LONG x, LONG y, RECT c)
     for (int b = 0; b < 2; b++)
         for (int k = 0; k < LinkCount(b); k++) { RECT l = LinkRect(c, b, k); l.right = l.left + 22 + FontMeasure(Apxw.FontUi, LinkText(b, k)); if (PtInRect(&l, x, y)) return EL_LINK + b * 4 + k; }
     if (!ClassicView) {
-        if (Category < 0) { for (int i = 0; i < CAT_COUNT; i++) { RECT r = CatRect(c, i); if (PtInRect(&r, x, y)) return EL_CAT + i; } }
+        if (Category < 0) {
+            for (int i = 0; i < CAT_COUNT; i++) {
+                int list[8], n = MIN(CatApplets(i, list), 2);
+                for (int k = 0; k < n; k++) { RECT r = CatSubRect(c, i, k); r.right = r.left + FontMeasure(Apxw.FontUi, Applets[Vis[list[k]]].Name) + 2; if (PtInRect(&r, x, y)) return EL_SUB + i * 2 + k; }
+                RECT r = CatRect(c, i); r.bottom = r.top + 28; if (PtInRect(&r, x, y)) return EL_CAT + i;
+            }
+        }
         else { int list[8], n = CatApplets(Category, list); for (int k = 0; k < n; k++) { RECT r = CatAppRect(c, k); if (PtInRect(&r, x, y)) return EL_CATAPP + k; } }
         return x >= c.left + PANE_W ? EL_BLANK : 0;
     }
@@ -293,8 +310,7 @@ static VOID Click(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
     if (id >= EL_LINK && id < EL_LINK + 8) {
         int b = (id - EL_LINK) / 4, k = (id - EL_LINK) % 4;
         if (b == 1) ShOpenWindow(k == 0 ? &ApexUpdateWindow : &HelpCenterWindow);
-        else if (!ClassicView && Category >= 0 && k == 0) Category = -1;
-        else { ClassicView = !ClassicView; Category = -1; Sel = -1; ScrollY = 0; }
+        else { ClassicView = k == 1; Category = -1; Sel = -1; ScrollY = 0; }
         ShInvalidateWindow(w);
         return;
     }
@@ -303,6 +319,11 @@ static VOID Click(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
         if (n == 1 && !strcmp(Cats[c].Name, "Add or Remove Programs")) OpenApplet(list[0]);   /* XP: straight there */
         else Category = c;
         ShInvalidateWindow(w);
+        return;
+    }
+    if (id >= EL_SUB && id < EL_SUB + 2 * CAT_COUNT) {
+        int list[8], n = CatApplets((id - EL_SUB) / 2, list);
+        if ((id - EL_SUB) % 2 < n) OpenApplet(list[(id - EL_SUB) % 2]);
         return;
     }
     if (id >= EL_CATAPP && id < EL_CATAPP + 8) {
@@ -383,7 +404,7 @@ VOID ControlPanelInitialize(VOID)
     SHWINDOW *w = &ControlPanelWindow;
     w->Title = "Control Panel";
     w->Icon = ShIcons.CPanel16;
-    w->Rect = MakeRect(60, 30, PANE_W + 5 * CELL_W + 16 + 2 * FRAME, 5 * CELL_H + 16 + STATUS_H + TITLE_H + FRAME);
+    w->Rect = MakeRect(60, 30, PANE_W + 6 * CELL_W + 40 + 2 * FRAME, 5 * CELL_H + 16 + STATUS_H + TITLE_H + FRAME);
     w->MinW = PANE_W + 260;
     w->MinH = 200;
     w->Paint = Paint;

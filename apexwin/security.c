@@ -1,5 +1,5 @@
 /*
- * security.c - Apex Security: ApexOS's antivirus.
+ * security.c - Apex Defender: ApexOS's antivirus.
  *
  *   Definitions (secdefs.h, from tools/mksecdefs.py): byte and text signatures of well-known
  *   malware, the EICAR test file, and destructive scripts, plus heuristics: programs hiding
@@ -283,7 +283,7 @@ static VOID SaveQuarantine(VOID)
 {
     static CHAR b[MAX_QUAR * 420 + 64];
     ULONG n = 0;
-    n += _snprintf(b + n, sizeof(b) - n, "; Apex Security quarantine: file|threat|time|original path\r\n");
+    n += _snprintf(b + n, sizeof(b) - n, "; Apex Defender quarantine: file|threat|time|original path\r\n");
     for (ULONG i = 0; i < QuarCount; i++) {
         CHAR f[32], o[300];
         ShUtf16ToUtf8(f, sizeof(f), Quar[i].File, (ULONG)wcslen(Quar[i].File));
@@ -475,7 +475,7 @@ static BOOLEAN RealTimeHook(PCWSTR Path, const UCHAR *Data, ULONG Size, PCHAR Th
         DbgPrint("ApexSecurity: warning: %S is potentially unwanted (%s); allowed to run\n", Path, name);
         _snprintf(msg, sizeof(msg), "%s is potentially unwanted (%s). It was allowed to run.", leaf, name);
         History(H_ALLOWED, "%s (%s): potentially unwanted, allowed to run", name, leaf);
-        ShNotify("Apex Security", msg);
+        ShNotify("Apex Defender", msg);
         return FALSE;
     }
     DbgPrint("ApexSecurity: threat blocked: %s in %S\n", name, Path);
@@ -484,7 +484,7 @@ static BOOLEAN RealTimeHook(PCWSTR Path, const UCHAR *Data, ULONG Size, PCHAR Th
     BlockedCount++;
     SaveSettings();
     _snprintf(msg, sizeof(msg), "Threat blocked: %s in %s. It's in quarantine now.", name, leaf);
-    ShNotify("Apex Security", msg);
+    ShNotify("Apex Defender", msg);
     if (Threat && ThreatSize) { strncpy(Threat, name, ThreatSize - 1); Threat[ThreatSize - 1] = 0; }
     Dirty = TRUE;
     return TRUE;
@@ -511,7 +511,7 @@ BOOLEAN SecCheckNewFile(PCWSTR Path)
     CHAR msg[200];
     _snprintf(msg, sizeof(msg), "A file you dragged in contained %s. It's in quarantine now.", name);
     { CHAR leaf[80]; LeafUtf8(Path, leaf, sizeof(leaf)); History(H_BLOCKED, "%s in %s, a file dragged in", name, leaf); }
-    ShNotify("Apex Security", msg);
+    ShNotify("Apex Defender", msg);
     Dirty = TRUE;
     return TRUE;
 }
@@ -656,7 +656,7 @@ static VOID StartScan(ULONG Kind)
     FoundCount = k;
     ExReleaseFastMutex(&SecLock);
     Scanning = TRUE;
-    if (!NT_SUCCESS(PsCreateSystemThread(NULL, ScanWorker, NULL, 6, "Apex Security scan"))) Scanning = FALSE;
+    if (!NT_SUCCESS(PsCreateSystemThread(NULL, ScanWorker, NULL, 6, "Apex Defender scan"))) Scanning = FALSE;
 }
 
 /* ================================================================ the window */
@@ -867,7 +867,7 @@ static VOID PaintUpdate(PSHWINDOW w, PSURFACE s, RECT p)
         FontDrawFit(s, Apxw.FontUi, x + 170, y, rows[i].V, Ink, p.right - x - 190);
     }
     y += 10;
-    FontDrawFit(s, Apxw.FontSmall, x, y, "Apex Security works offline: its definitions are part of ApexOS 2008, so installing a newer release brings newer ones.",
+    FontDrawFit(s, Apxw.FontSmall, x, y, "Apex Defender works offline: its definitions are part of ApexOS 2008, so installing a newer release brings newer ones.",
                 Grey, p.right - x - 20);
     RECT r = Btn(p, 0, 1, 150);
     if (Checking) ShDrawFlatButton(s, r, "Check for Updates", FALSE, FALSE, FALSE);
@@ -969,7 +969,7 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
 {
     GdiFillRect(s, (RECT){ c.left, c.top, c.left + NAV_W, c.bottom }, RGB(28, 44, 36));
     if (ShIcons.Security) GdiDrawImageScaled(s, ShIcons.Security, MakeRect(c.left + 14, c.top + 14, 36, 36), 255);
-    FontDraw(s, Apxw.FontUiBold, c.left + 56, c.top + 30, "Apex Security", RGB(255, 255, 255));
+    FontDraw(s, Apxw.FontUiBold, c.left + 56, c.top + 30, "Apex Defender", RGB(255, 255, 255));
     FontDraw(s, Apxw.FontSmall, c.left + 56, c.top + 46, "Antivirus", RGB(170, 200, 180));
     for (int i = 0; i < PAGE_COUNT; i++) {
         RECT r = NavRect(c, i);
@@ -1101,7 +1101,7 @@ static VOID Click(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
         case PAGE_HISTORY:
             if (HistCount) {
                 static const PCSTR yn[] = { "Clear", "Cancel" };
-                ShMessageBox(w, "History", "Clear Apex Security's history?", MB_ICON_QUESTION, yn, 2, 1, 1, ClearHistoryThen, NULL);
+                ShMessageBox(w, "History", "Clear Apex Defender's history?", MB_ICON_QUESTION, yn, 2, 1, 1, ClearHistoryThen, NULL);
             }
             break;
         case PAGE_HOME:
@@ -1126,7 +1126,7 @@ static VOID Click(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
             }
             break;
         default:
-            if (b == 0) ShInputBox(w, "Add Exclusion", "A file or folder that Apex Security should leave alone:", "C:\\", "Add", NULL, FALSE, ExclThen, NULL);
+            if (b == 0) ShInputBox(w, "Add Exclusion", "A file or folder that Apex Defender should leave alone:", "C:\\", "Add", NULL, FALSE, ExclThen, NULL);
             else if (Sel >= 0 && Sel < (LONG)ExclCount) {
                 memmove(&Excl[Sel], &Excl[Sel + 1], (ExclCount - (ULONG)Sel - 1) * sizeof(Excl[0]));
                 ExclCount--;
@@ -1145,9 +1145,9 @@ static VOID Tick(PSHWINDOW w)
         ScanDone = FALSE;
         CHAR m[160];
         ULONG t = ActiveThreats();
-        if (t) _snprintf(m, sizeof(m), "The scan found %u threat%s. Open Apex Security to deal with %s.", t, t == 1 ? "" : "s", t == 1 ? "it" : "them");
+        if (t) _snprintf(m, sizeof(m), "The scan found %u threat%s. Open Apex Defender to deal with %s.", t, t == 1 ? "" : "s", t == 1 ? "it" : "them");
         else _snprintf(m, sizeof(m), "No threats were found in %u files.", ScanFiles);
-        ShNotify("Apex Security", m);
+        ShNotify("Apex Defender", m);
         ShInvalidateWindow(w);
     }
     if (Checking && ShTicks() - CheckStart > 1800) {
@@ -1183,7 +1183,7 @@ VOID SecurityInitialize(VOID)
     W32ScanHook = RealTimeHook;
     DbgPrint("ApexSecurity: definitions %s loaded (%u signatures), real-time protection %s\n", SecDefsVersion(), DEF_COUNT, RealTime ? "on" : "off");
     SHWINDOW *w = &SecurityWindow;
-    w->Title = "Apex Security";
+    w->Title = "Apex Defender";
     w->Icon = ShIcons.Security16;
     w->Rect = MakeRect(150, 60, 820 + 2 * FRAME, 540 + TITLE_H + FRAME);
     w->MinW = 760;

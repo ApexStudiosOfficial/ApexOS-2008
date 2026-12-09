@@ -3107,6 +3107,7 @@ static BOOLEAN CloseAllForExit(VOID)
         if (w->Open && w->QueryClose && !w->QueryClose(w)) return FALSE;
     }
     FlushSettings();
+    ShReliabilityCleanExit();                   /* ApexOS 2008: Reliability Monitor knows it was a clean shut down */
     return TRUE;
 }
 
@@ -5300,6 +5301,7 @@ VOID ShLogonFinished(int Account)
     RevealDesktop(welcome);
     if (welcome) GdiFreeSurface(welcome);
     DbgPrint("Shell: \"%s\" signed in (%s)\n", ShUserName, ShIsAdmin() ? "administrator" : "standard user");
+    ShReliabilityStart();                         /* ApexOS 2008: Reliability Monitor (once a boot) */
     ShCrashNoticeAfterLogon();
     ShRestoreNoticeAfterLogon();
     ShRestoreWeeklyPoint();
@@ -5611,6 +5613,7 @@ VOID DesktopThread(PVOID Context)
     CdWizInitialize();                           /* ApexOS 2008: CD writing */
     VistaPerInitialize();                        /* ApexOS 2008: Personalization */
     WelcomeInitialize();                         /* ApexOS 2008: the Welcome Center */
+    VistaCpInitialize();                         /* ApexOS 2008: Network and Sharing Center, Mobility Center and the rest */
     MailInitialize();                            /* Apex99: Apex Mail */
     HardwareInitialize();
     FontViewInitialize();

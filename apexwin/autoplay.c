@@ -12,7 +12,7 @@
  * When a disc goes in, AutoPlay asks what to do: run its program, open it to see the files, or
  * nothing. Double-clicking the drive in Computer runs the program too (right-click > Open just
  * opens it). A program named in AUTORUN.INF is only run from a CD or DVD, never from a hard disk
- * or a USB drive (where a file like that is how worms spread, and Apex Security says so).
+ * or a USB drive (where a file like that is how worms spread, and Apex Defender says so).
  */
 #include "shell.h"
 

@@ -106,18 +106,17 @@ VOID UacPaint(PSURFACE s, LONG W, LONG H)
     GdiGradientRect(s, band, RGB(214, 228, 246), RGB(178, 202, 232));
     GdiFillRect(s, MakeRect(d.left, band.bottom, d.right - d.left, 1), RGB(140, 160, 190));
     GdiDrawImageScaled(s, ShIcons.Shield, MakeRect(d.left + 16, d.top + 14, 36, 36), 255);
-    FontDraw(s, Apxw.FontUiBold, d.left + 64, d.top + 28, "Do you want to allow the following program to", RGB(20, 40, 80));
-    FontDraw(s, Apxw.FontUiBold, d.left + 64, d.top + 47, "make changes to this computer?", RGB(20, 40, 80));
-    LONG y = d.top + 84;
+    FontDraw(s, Apxw.FontDisplay, d.left + 64, d.top + 40, "ApexOS needs your permission to continue", RGB(20, 40, 80));   /* ApexOS 2008: Vista's words */
+    FontDraw(s, Apxw.FontUi, d.left + 24, d.top + 84, "If you started this action, continue.", RGB(20, 30, 45));
+    LONG y = d.top + 96;
     if (ProgIcon) GdiDrawImageScaled(s, ProgIcon, MakeRect(d.left + 24, y, 32, 32), 255);
     FontDraw(s, Apxw.FontUi, d.left + 68, y + 12, "Program name:", RGB(90, 100, 115));
     FontDraw(s, Apxw.FontUiBold, d.left + 196, y + 12, Program, RGB(20, 30, 45));
     FontDraw(s, Apxw.FontUi, d.left + 68, y + 32, "Verified publisher:", RGB(90, 100, 115));
     FontDraw(s, Apxw.FontUiBold, d.left + 196, y + 32, "ApexOS 2008", RGB(20, 30, 45));
-    FontDraw(s, Apxw.FontUi, d.left + 68, y + 52, "File origin:", RGB(90, 100, 115));
-    FontDraw(s, Apxw.FontUi, d.left + 196, y + 52, "Hard drive on this computer", RGB(20, 30, 45));
+    GdiRoundFrame(s, MakeRect(d.left + 16, y - 6, d.right - d.left - 32, 56), 3, RGB(200, 210, 224));
     if (!Consent) {
-        FontDraw(s, Apxw.FontUi, d.left + 24, d.top + 186, "To continue, type an administrator password, and then click Yes.", RGB(20, 30, 50));
+        FontDraw(s, Apxw.FontUi, d.left + 24, d.top + 186, "To continue, type an administrator password, and then click Continue.", RGB(20, 30, 50));
         for (int k = 0; k < AdminCount && k < 3; k++) {
             RECT r = AdminRect(k);
             SH_ACCOUNT *a = &ShAccounts[Admins[k]];
@@ -133,9 +132,9 @@ VOID UacPaint(PSURFACE s, LONG W, LONG H)
     }
     GdiFillRect(s, MakeRect(d.left, d.bottom - 56, d.right - d.left, 56), RGB(240, 242, 245));
     GdiFillRect(s, MakeRect(d.left, d.bottom - 56, d.right - d.left, 1), RGB(220, 224, 230));
-    FontDraw(s, Apxw.FontSmall, d.left + 18, d.bottom - 25, "Allow this only if you trust the program.", RGB(90, 100, 115));
-    ShDrawButton(s, YesRect(), "Yes", Hot == UE_YES, FALSE);
-    ShDrawButton(s, NoRect(), "No", Hot == UE_NO, FALSE);
+    FontDraw(s, Apxw.FontSmall, d.left + 18, d.bottom - 25, "User Account Control helps stop unauthorized changes to your computer.", RGB(90, 100, 115));
+    ShDrawButton(s, YesRect(), "Continue", Hot == UE_YES, FALSE);
+    ShDrawButton(s, NoRect(), "Cancel", Hot == UE_NO, FALSE);
     GdiRoundFrame(s, InflateRectR(YesRect(), 2), 3, ShColors.SelBorder);       /* Enter means Yes */
     GdiRoundFrame(s, d, 0, RGB(110, 120, 140));
 }
