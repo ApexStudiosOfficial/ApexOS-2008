@@ -42,6 +42,7 @@ static const SH_PROGRAM BuiltIn[] = {
     { "Files and Settings Transfer Wizard", "migwiz.exe", "Move your files and settings from your old computer", &ShIcons.Pc, &FastWizWindow, NULL, PC_SYSTEM, FALSE },
     { "CD Writing Wizard", "cdburn.exe", "Write the files waiting for the CD", &ShIcons.Cd, &CdWizWindow, NULL, PC_ACCESSORIES, FALSE },
     { "Welcome Center", "welcomecenter", "Get started with ApexOS 2008", &ShIcons.Pc, &WelcomeWindow, NULL, PC_ACCESSORIES, FALSE },
+    { "Apex Photo Gallery", "photogallery.exe", "View, rate, tag and show your pictures", &ShIcons.Photos, &PhotoGalleryWindow, NULL, PC_MAIN, FALSE },
     { "Network and Sharing Center", "netcenter", "Your network, its connection to the Internet, and sharing", &ShIcons.Network, &VistaCpWindows[VC_NET], NULL, PC_CONTROL, FALSE },
     { "Ease of Access Center", "utilman.exe", "Magnifier, Narrator, the On-Screen Keyboard and every setting to make the computer easier to use", &ShIcons.Ease, &VistaCpWindows[VC_EASE], NULL, PC_ACCESSORIES, FALSE },
     { "Mobility Center", "mblctr.exe", "Volume, battery, wireless, presentation settings: everything for a laptop at a glance", &ShIcons.Pc, &VistaCpWindows[VC_MOBILITY], NULL, PC_ACCESSORIES, FALSE },

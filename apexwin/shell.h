@@ -542,6 +542,8 @@ VOID WelcomeInitialize(VOID);
 enum { VC_NET, VC_EASE, VC_MOBILITY, VC_SYNC, VC_PERF, VC_RELIAB, VC_BACKUP, VC_PARENTAL, VC_COUNT };
 extern SHWINDOW VistaCpWindows[VC_COUNT];
 VOID  VistaCpInitialize(VOID);
+extern SHWINDOW PhotoGalleryWindow;          /* photogal.c */
+VOID  PhotoGalleryInitialize(VOID);
 VOID  ShReliabilityStart(VOID);
 VOID  ShReliabilityCleanExit(VOID);
 VOID  ShReliabilityInstall(PCSTR Program, BOOLEAN Removed);
