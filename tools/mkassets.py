@@ -1916,10 +1916,11 @@ def make_chime(path, rate=44100):
 
 
 def make_startup(path, rate=44100):
-    """ApexOS's own startup sound (Milestone 22), which no scheme replaces, like Windows 7's: a warm
-    pad swells under a rising four-note bell motif (Ab, Eb, F, C over Db major 9), then opens out with
-    a low bloom and a shimmer of high partials, about five and a half seconds"""
-    dur = 5.6
+    """ApexOS 2008's startup sound (original): in the manner of its time, a slow, glassy build rather than a
+    chime - an airy E major pad breathes in, a harp-like arpeggio climbs through it (E B E G# B E), a second
+    voice answers a third above, and it all opens out on a wide E add9 with bells on top and a low bloom,
+    about four and a half seconds"""
+    dur = 4.8
     n = int(rate * dur)
     t = np.arange(n) / rate
     L = np.zeros(n); R = np.zeros(n)
@@ -1934,46 +1935,57 @@ def make_startup(path, rate=44100):
         e = np.zeros(n)
         m = tt >= 0
         te = tt[m]
-        e[m] = np.clip(te / att, 0, 1) ** 1.5 * np.exp(-np.clip(te - att - hold, 0, None) / dec)
+        e[m] = np.clip(te / att, 0, 1) ** 1.6 * np.exp(-np.clip(te - att - hold, 0, None) / dec)
         return e, tt
 
-    # the pad: Db major 9, slightly detuned saw-ish partials, filtered soft, swelling in
-    for f, g, pan in ((69.30, 0.30, 0.0), (138.59, 0.30, -0.3), (207.65, 0.26, 0.35), (349.23, 0.20, -0.5),
-                      (523.25, 0.13, 0.5), (622.25, 0.10, -0.15)):
-        e, tt = env(0.0, 1.1, 2.4, 0.9)
+    def pad(f, st, g, pan, att=0.9, dec=2.2, hold=0.6):
+        e, tt = env(st, att, dec, hold)
         tone = np.zeros(n)
-        for det in (-0.003, 0.0, 0.003):
+        for det in (-0.004, 0.0, 0.0045):
             ph = 2 * math.pi * f * (1 + det) * tt
-            for h, hg in ((1, 1.0), (2, 0.35), (3, 0.16), (4, 0.07)):
+            for h, hg in ((1, 1.0), (2, 0.28), (3, 0.12), (5, 0.04)):
                 tone += np.sin(ph * h) * hg
-        add(tone * e * g / 3, pan)
+        trem = 1 + 0.06 * np.sin(2 * math.pi * 4.2 * np.clip(tt, 0, None))
+        add(tone * e * trem * g / 3, pan)
 
-    # the motif: glassy bells, each a little brighter
-    for st, f, g, pan in ((0.30, 415.30, 0.50, -0.45), (0.62, 622.25, 0.46, 0.4), (0.94, 698.46, 0.44, -0.2),
-                          (1.36, 1046.50, 0.42, 0.3), (1.36, 523.25, 0.22, 0.0)):
-        e, tt = env(st, 0.006, 1.6)
+    def harp(f, st, g, pan):
+        e, tt = env(st, 0.004, 0.9)
         ph = 2 * math.pi * f * tt
-        bell = (np.sin(ph) + 0.42 * np.sin(2.76 * ph) * np.exp(-np.clip(tt, 0, None) / 0.5)
-                + 0.20 * np.sin(5.4 * ph) * np.exp(-np.clip(tt, 0, None) / 0.2) + 0.12 * np.sin(2 * ph))
-        add(bell * e * g, pan)
+        x = np.clip(tt, 0, None)
+        tone = np.sin(ph) + 0.5 * np.sin(2 * ph) * np.exp(-x / 0.25) + 0.22 * np.sin(3 * ph) * np.exp(-x / 0.12)
+        add(tone * e * g, pan)
 
-    # the bloom: a low Db swelling at the top of the motif, with a soft fifth
-    for f, g in ((34.65, 0.34), (69.30, 0.30), (103.83, 0.16)):
-        e, tt = env(1.36, 0.25, 1.9)
+    def bell(f, st, g, pan):
+        e, tt = env(st, 0.005, 1.5)
+        ph = 2 * math.pi * f * tt
+        x = np.clip(tt, 0, None)
+        tone = np.sin(ph) + 0.35 * np.sin(2.4 * ph) * np.exp(-x / 0.4) + 0.15 * np.sin(4.1 * ph) * np.exp(-x / 0.15)
+        add(tone * e * g, pan)
+
+    # the breath in: E2 / B2 / E3 / G#3, the top note entering late
+    for f, st, g, pan in ((82.41, 0.0, 0.30, 0.0), (123.47, 0.08, 0.24, -0.35), (164.81, 0.16, 0.22, 0.35),
+                          (207.65, 0.55, 0.16, -0.5), (246.94, 0.75, 0.13, 0.5)):
+        pad(f, st, g, pan)
+    # the climb
+    for k, (f, pan) in enumerate(((329.63, -0.6), (493.88, -0.3), (659.26, 0.0), (830.61, 0.3), (987.77, 0.55), (1318.5, 0.7))):
+        harp(f, 0.35 + k * 0.17, 0.30 + k * 0.02, pan)
+    # the answer, a third above, softer, from the other side
+    for k, (f, pan) in enumerate(((415.30, 0.5), (622.25, 0.2), (739.99, -0.2), (1108.7, -0.5))):
+        harp(f, 0.52 + k * 0.17, 0.16, pan)
+    # the opening out: E add9 wide, bells on top, a low bloom under it
+    for f, g, pan in ((164.81, 0.20, -0.2), (246.94, 0.18, 0.25), (369.99, 0.15, -0.45), (415.30, 0.15, 0.45),
+                      (659.26, 0.10, 0.0)):
+        pad(f, 1.45, g, pan, att=0.35, dec=1.6, hold=0.5)
+    for f, st, g, pan in ((1318.5, 1.48, 0.20, -0.3), (1661.2, 1.56, 0.16, 0.35), (1975.5, 1.66, 0.12, 0.0), (2489.0, 1.80, 0.07, 0.5)):
+        bell(f, st, g, pan)
+    for f, g in ((41.20, 0.30), (82.41, 0.26)):
+        e, tt = env(1.42, 0.3, 1.6)
         add(np.sin(2 * math.pi * f * tt) * e * g, 0.0)
 
-    # shimmer: high partials of the chord sparkling in and out after the motif
-    rng = np.random.default_rng(22)
-    for k in range(18):
-        st = 1.45 + rng.uniform(0, 1.6)
-        f = rng.choice([1396.9, 1661.2, 2093.0, 2489.0, 2793.8, 3322.4])
-        e, tt = env(st, 0.02, 0.5)
-        add(np.sin(2 * math.pi * f * tt) * e * 0.05, rng.uniform(-0.9, 0.9))
-
     wet_l = reverb(L * 0.6, rate); wet_r = reverb(R * 0.6, rate)
-    L = L + wet_l * 0.6
-    R = R + wet_r * 0.6
-    fade = np.clip((dur - t) / 1.4, 0, 1) * np.clip(t / 0.02, 0, 1)
+    L = L + wet_l * 0.7
+    R = R + wet_r * 0.7
+    fade = np.clip((dur - t) / 1.6, 0, 1) * np.clip(t / 0.02, 0, 1)
     L *= fade; R *= fade
     peak = max(np.abs(L).max(), np.abs(R).max())
     write_wav(path, np.stack([L, R], 1) / peak * 0.72, rate)
