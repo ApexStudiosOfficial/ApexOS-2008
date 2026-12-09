@@ -2150,10 +2150,50 @@ static VOID GoAddress(VOID)
     ShErrorBox(Ex->W, t, m);
 }
 
+/* ApexOS 2008: Previous Versions - the copies the Backup and Restore Center kept */
+static WCHAR PvCurrent[260], PvVersions[4][260];
+static ULONG PvCount;
+static VOID PvAnswer(PVOID Ctx, int Button)
+{
+    PSHWINDOW w = Ctx;
+    if (!PvCount) return;
+    if (Button == 0) {
+        PVOID d; ULONG n;
+        if (NT_SUCCESS(IoReadWholeFile(PvVersions[0], &d, &n))) {
+            NTSTATUS st = IoWriteWholeFile(PvCurrent, d, n);
+            ExFreePool(d);
+            if (NT_SUCCESS(st)) { ShNotify("Previous Versions", "The file was restored from your newest backup."); ExplorerRefresh(); return; }
+        }
+        ShErrorBox(w, "Previous Versions", "The file couldn't be restored.");
+    } else if (Button == 1) {
+        CHAR a[300];
+        _snprintf(a, sizeof(a), "%S", PvVersions[0]);
+        ShLaunch(a);
+    }
+}
+static VOID PreviousVersions(PSHWINDOW w, PCWSTR Path)
+{
+    wcsncpy(PvCurrent, Path, 259);
+    PvCount = ShPreviousVersions(Path, &PvVersions[0][0], 4);
+    if (!PvCount) {
+        static PCSTR const ok[1] = { "OK" };
+        ShMessageBox(w, "Previous Versions", "There are no previous versions of this file. Back up your files in the Backup and Restore Center, "
+                     "and the copies it keeps become their previous versions.", MB_ICON_INFO, ok, 1, 0, 0, NULL, NULL);
+        return;
+    }
+    PCWSTR set = NULL;
+    for (PCWSTR q = PvVersions[0]; *q && !set; q++) if (!_wcsnicmp(q, L"\\Backup ", 8)) set = q;
+    CHAR t[300];
+    _snprintf(t, sizeof(t), "%u previous version%s of this file %s kept. The newest is in %S.\n\nRestore it over the file you have now, or open it to look first?",
+              PvCount, PvCount == 1 ? "" : "s", PvCount == 1 ? "is" : "are", set ? set + 1 : PvVersions[0]);
+    static PCSTR const b[3] = { "Restore", "Open", "Cancel" };
+    ShMessageBox(w, "Previous Versions", t, MB_ICON_QUESTION, b, 3, 0, 2, PvAnswer, w);
+}
+
 enum { CM_OPEN = 1, CM_RENAME, CM_DELETE, CM_NEWFOLDER, CM_NEWFILE, CM_REFRESH, CM_UP, CM_NOTEPAD, CM_CUT, CM_COPY,
        CM_PASTE, CM_PROPERTIES, CM_DRIVEPROPS, CM_FILEPROPS, CM_VIEW_ICONS, CM_VIEW_DETAILS, CM_VIEW_THUMBS, CM_VIEW_FILM, CM_SORT_NAME, CM_SORT_DATE, CM_SORT_TYPE,
        CM_SORT_SIZE, CM_SELECTALL, CM_SHORTCUT, CM_OPENUF, CM_NEWWINDOW, CM_EXTRACTALL, CM_EXTRACTHERE, CM_SENDZIP, CM_SENDCD, CM_APEXZIP,
-       CM_ZIPEXTRACTSEL };
+       CM_ZIPEXTRACTSEL, CM_PREVVER };
 enum { CM_FOLDERSBAR = 100, CM_GOBACK, CM_GOFWD, CM_GOCOMPUTER, CM_CLOSE, CM_FOLDEROPTS, CM_ABOUT, CM_INVERT, CM_FAV };
 static VOID ShowMenuBar(PSHWINDOW w, RECT c, int i)
 {
@@ -2836,6 +2876,7 @@ static VOID ContextMenu(PSHWINDOW w, int id, LONG x, LONG y)
             m[k++] = (SH_MENU_ITEM){ "Delete\tDel", CM_DELETE };
             m[k++] = (SH_MENU_ITEM){ "Rename\tF2", CM_RENAME, !one };
             m[k++] = (SH_MENU_ITEM){ NULL, 0 };
+            m[k++] = (SH_MENU_ITEM){ "Restore previous versions", CM_PREVVER, !file || OnCd() };   /* ApexOS 2008: from the backups */
             m[k++] = (SH_MENU_ITEM){ "Properties\tAlt+Enter", CM_FILEPROPS, !one };
         } else {
             m[k++] = (SH_MENU_ITEM){ "View", 0, .Sub = viewm, .SubCount = 4 };
@@ -2898,6 +2939,9 @@ static VOID MenuCommand(PSHWINDOW w, int Cmd)
         return;
     case CM_APEXZIP:
         if (Ex->Selected >= 0 && (ULONG)Ex->Selected < Ex->Count) { WCHAR p[260]; EntryPath((ULONG)Ex->Selected, p, ARRAYSIZE(p)); ApexZipOpenFile(p); }
+        return;
+    case CM_PREVVER:
+        if (Ex->Selected >= 0 && (ULONG)Ex->Selected < Ex->Count) { WCHAR p[260]; EntryPath((ULONG)Ex->Selected, p, ARRAYSIZE(p)); PreviousVersions(w, p); }
         return;
     case CM_SENDCD: {
         static WCHAR buf[FO_MAX_ITEMS][260];
