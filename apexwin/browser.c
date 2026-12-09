@@ -29,7 +29,13 @@ SHWINDOW BrowserWindow;
 static BOOLEAN LiveBarOn(VOID);
 static BOOLEAN LiveFocus;                   /* typing in its search box */
 #define INFO_H     24                       /* ApexOS 2008: XP SP2's Information Bar (a pop-up was blocked) */
-#define BAR_H      (MENU_H + TOOL_H + ADDR_H + (LiveBarOn() ? LIVE_H : 0) + (PopupBlocked[0] ? INFO_H : 0))
+/* ApexOS 2008: Thundershock 7, with Aero - IE7's chrome: the round Back and Forward, the address with Refresh and Stop
+   beside it and the search box; the tabs under them with Home and Tools at the right; no menu bar */
+#define IE7_NAV    36
+#define IE7_TABS   30
+static BOOLEAN Ie7(VOID);
+#define TOP_H      (Ie7() ? IE7_NAV + IE7_TABS : MENU_H + TOOL_H + ADDR_H)
+#define BAR_H      (TOP_H + (LiveBarOn() ? LIVE_H : 0) + (PopupBlocked[0] ? INFO_H : 0))
 #define STATUS_H   22                       /* IE5's status bar: the message, the progress, the zone */
 #define MAX_TABS   10
 #define APP_NAME   "Apex Thundershock"
@@ -120,7 +126,7 @@ static const char StartPage[] =                /* ApexOS 2008: the start page as
     "<div class=srch><form action='https://html.duckduckgo.com/html/' method=get><b style='color:#003399'>Search the Web</b>&nbsp; "
     "<input type=text name=q size=36> <input type=submit value='Search'></form></div><br>"
     "<span class=hl>Welcome to ApexOS 2008!</span><br>"
-    "<p style='font-size:12px'>Apex Thundershock 6 is ready to go. Type an address in the Address bar, search the Web above, "
+    "<p style='font-size:12px'>Apex Thundershock 7 is ready to go. Type an address in the Address bar, search the Web above, "
     "or start with one of these sites.</p>"
     "<div class=box><div class=bh>Today's Picks</div><div class=bb>"
     "<table width='100%' cellpadding=4 cellspacing=0>"
@@ -131,8 +137,8 @@ static const char StartPage[] =                /* ApexOS 2008: the start page as
     "<tr><td valign=top><a href='https://wiby.me/'><b>Wiby</b></a><br>A search engine for the classic Web.</td>"
     "<td valign=top><a href='http://info.cern.ch/hypertext/WWW/TheProject.html'><b>The First Web Site</b></a><br>Where it all began.</td></tr>"
     "</table></div></div>"
-    "<div class=tip><b>New in Thundershock 6:</b> the pop-up blocker. When a site tries to open a pop-up window, the yellow "
-    "Information Bar tells you, and you can choose to see it anyway.</div>"
+    "<div class=tip><b>New in Thundershock 7:</b> tabs. Press Ctrl+T (or click the little tab beside the others) to open a "
+    "new one, Ctrl+Tab to move between them, and Ctrl+W to close one. The pop-up blocker still keeps the pop-ups away.</div>"
     "</td>"
     "<td width=190 valign=top>"
     "<div class=box><div class=bh>Channels</div><div class=bb>"
@@ -143,7 +149,7 @@ static const char StartPage[] =                /* ApexOS 2008: the start page as
     "Press <b>F5</b> to refresh a page.<br>Press <b>Alt+Left Arrow</b> to go back.<br>Press <b>Ctrl+L</b> to type an address.<br>"
     "Secure sites (https) work when they offer TLS 1.2.</div></div>"
     "</td></tr></table>"
-    "<div class=ft>&copy; 2003 ApexSoft. All rights reserved. | Apex Online</div>"
+    "<div class=ft>&copy; 2008 ApexSoft. All rights reserved. | Apex Online</div>"
     "</body></html>";
 
 static PCHAR BuildPage(PCSTR Title, PCSTR Heading, PCSTR Body, PCSTR Detail, PULONG Len)
@@ -926,8 +932,14 @@ static VOID CloseTab(int i)
 #define C_TOOL   RGB(246, 247, 251)
 #define C_BOLT   RGB(255, 196, 0)
 
-static LONG TabW(RECT c) { return MAX(70L, MIN(220L, (c.right - c.left - 60) / MAX(TabCount, 1))); }
-static RECT TabRect(RECT c, int i) { LONG w = TabW(c); return MakeRect(c.left + 8 + i * w, c.top + 6, w - 2, TAB_H - 6); }
+static BOOLEAN Ie7(VOID) { return ShStyle == STYLE_AERO; }
+static LONG TabW(RECT c) { return Ie7() ? MAX(70L, MIN(200L, (c.right - c.left - 260) / MAX(TabCount, 1))) : MAX(70L, MIN(220L, (c.right - c.left - 60) / MAX(TabCount, 1))); }
+static RECT TabRect(RECT c, int i)
+{
+    LONG w = TabW(c);
+    if (Ie7()) return MakeRect(c.left + 56 + i * w, c.top + IE7_NAV + 3, w - 2, IE7_TABS - 3);
+    return MakeRect(c.left + 8 + i * w, c.top + 6, w - 2, TAB_H - 6);
+}
 static RECT TabCloseRect(RECT c, int i) { RECT t = TabRect(c, i); return MakeRect(t.right - 24, t.top + 6, 18, 18); }
 
 static const PCSTR MbNames[6] = { "File", "Edit", "View", "Favorites", "Tools", "Help" };
@@ -942,6 +954,22 @@ static BOOLEAN Ie6Label(int id) { return id == BR_BACK || id == BR_SEARCH; }
 static LONG TbWidth(int id) { if (!Ie6()) return TB_W; return !id ? 8 : Ie6Label(id) ? 34 + FontMeasure(Apxw.FontUi, id == BR_BACK ? "Back" : "Search") + 8 : 38; }
 static RECT ButtonRect(RECT c, int id)
 {
+    if (Ie7()) {
+        LONG sw = CLAMP((c.right - c.left) / 4, 140, 240), ty = c.top + IE7_NAV;
+        switch (id) {
+        case BR_BACK: return MakeRect(c.left + 6, c.top + 4, 28, 28);
+        case BR_FORWARD: return MakeRect(c.left + 36, c.top + 6, 24, 24);
+        case BR_ADDRESS: return MakeRect(c.left + 118, c.top + 8, c.right - c.left - 118 - sw - 70, 20);
+        case BR_REFRESH: return MakeRect(c.right - sw - 62, c.top + 7, 24, 22);
+        case BR_STOP: return MakeRect(c.right - sw - 36, c.top + 7, 24, 22);
+        case BR_SEARCH: return MakeRect(c.right - sw - 6, c.top + 7, sw, 22);
+        case BR_NEWTAB: { RECT t = TabRect(c, TabCount); return MakeRect(t.left, t.top + 2, 26, t.bottom - t.top - 2); }
+        case BR_HOME: return MakeRect(c.right - 150, ty + 4, 60, 22);
+        case BR_MENU: return MakeRect(c.right - 84, ty + 4, 76, 22);
+        case BR_GO: case BR_MBAR + 3: return MakeRect(c.left + 66, c.top + 8, 22, 20);       /* the favorites star, before the address */
+        }
+        return MakeRect(0, 0, 0, 0);
+    }
     if (id >= BR_MBAR && id < BR_MBAR + 6) {
         LONG x = c.left + 3;
         for (int k = 0; k < id - BR_MBAR; k++) x += FontMeasure(Apxw.FontUi, MbNames[k]) + 14;
@@ -1274,7 +1302,7 @@ static VOID OptOpened(PSHWINDOW w)
 static BOOLEAN LiveBarOn(VOID) { LiveLoad(); return !LiveHidden && ShLiveHas(LIVE_TOOLBAR); }
 static BOOLEAN LiveInstalled(VOID) { return ShLiveHas(LIVE_TOOLBAR); }
 
-static RECT LiveRect(RECT c) { return MakeRect(c.left, c.top + MENU_H + TOOL_H + ADDR_H, c.right - c.left, LIVE_H); }
+static RECT LiveRect(RECT c) { return MakeRect(c.left, c.top + TOP_H, c.right - c.left, LIVE_H); }
 static RECT LiveEngineRect(RECT c) { RECT b = LiveRect(c); return MakeRect(b.left + 34, b.top + 5, 104, 26); }
 static RECT LiveSearchRect(RECT c) { RECT b = LiveRect(c); LONG w = CLAMP((b.right - b.left) / 4, 160, 300); return MakeRect(b.left + 142, b.top + 5, w, 26); }
 static RECT LiveGoRect(RECT c) { RECT r = LiveSearchRect(c); return MakeRect(r.right - 30, r.top, 30, 26); }
@@ -1479,9 +1507,105 @@ static VOID LiveButton(int k)
     }
 }
 
+static VOID Orb(PSURFACE s, RECT r, BOOLEAN En, BOOLEAN Hot, BOOLEAN Left)
+{
+    LONG rad = (r.right - r.left) / 2;
+    ULONG top = !En ? RGB(200, 206, 214) : Hot ? RGB(120, 200, 255) : RGB(80, 150, 230), bot = !En ? RGB(150, 158, 170) : Hot ? RGB(20, 110, 210) : RGB(16, 70, 160);
+    GdiRoundRect(s, r, rad, top, bot);
+    GdiRoundRect(s, MakeRect(r.left + 3, r.top + 2, r.right - r.left - 6, (r.bottom - r.top) / 2), rad - 3, ARGB(150, 255, 255, 255), ARGB(20, 255, 255, 255));
+    GdiRoundFrame(s, r, rad, En ? RGB(20, 60, 130) : RGB(140, 146, 156));
+    LONG cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, a = rad / 2;
+    for (LONG k = 0; k <= a; k++) {                         /* the arrow's head, then its shaft */
+        LONG x = Left ? cx - a + k : cx + a - k;
+        GdiFillRect(s, MakeRect(x, cy - k, 1, 2 * k + 1), RGB(255, 255, 255));
+    }
+    GdiFillRect(s, MakeRect(Left ? cx : cx - a, cy - 2, a, 5), RGB(255, 255, 255));
+}
+
+static VOID PaintIe7(PSHWINDOW w, PSURFACE s, RECT c)
+{
+    RECT clip = s->Clip;
+    BOOLEAN loading = Load && Load->Phase < 3 && !Load->Cancel;
+    /* the navigation bar: glass-blue, like the frame above it */
+    RECT nav = MakeRect(c.left, c.top, c.right - c.left, IE7_NAV);
+    GdiGradientRect(s, nav, RGB(214, 228, 246), RGB(182, 204, 234));
+    Orb(s, ButtonRect(c, BR_BACK), HistPos > 0, w->Hot == BR_BACK, TRUE);
+    Orb(s, ButtonRect(c, BR_FORWARD), HistPos + 1 < HistCount, w->Hot == BR_FORWARD, FALSE);
+    /* the star: Favorites */
+    RECT st = ButtonRect(c, BR_GO);
+    if (w->Hot == BR_GO) GdiRoundRect(s, st, 3, RGB(250, 252, 255), RGB(220, 234, 250));
+    {
+        LONG cx = (st.left + st.right) / 2, cy = (st.top + st.bottom) / 2;
+        for (LONG k = 0; k < 7; k++) GdiFillRect(s, MakeRect(cx - k, cy - 6 + k, 2 * k + 1, 1), RGB(240, 180, 20));
+        GdiFillRect(s, MakeRect(cx - 7, cy - 1, 15, 3), RGB(240, 180, 20));
+        for (LONG k = 0; k < 5; k++) { GdiFillRect(s, MakeRect(cx - 5 + k / 2, cy + 2 + k, 4, 1), RGB(220, 150, 10)); GdiFillRect(s, MakeRect(cx + 2 - k / 2, cy + 2 + k, 4, 1), RGB(220, 150, 10)); }
+    }
+    /* the address: a white box with the page's icon */
+    RECT ar = ButtonRect(c, BR_ADDRESS), box = MakeRect(ar.left - 26, ar.top - 2, ar.right - ar.left + 30, ar.bottom - ar.top + 4);
+    BOOLEAN focus = AddressFocus && ShIsActive(w);
+    GdiFillRect(s, box, RGB(255, 255, 255));
+    GdiRoundFrame(s, box, 2, focus ? RGB(60, 127, 177) : RGB(130, 150, 180));
+    RECT ac = MakeRect(ar.left, ar.top, ar.right - ar.left, ar.bottom - ar.top), cc;
+    if (IntersectRect(&cc, &clip, &ac)) { GdiSetClip(s, &cc); ShEditPaintBare(s, ar, &Address, focus, CaretOn); GdiSetClip(s, &clip); }
+    if (ShIcons.Browser16) GdiDrawImageScaled(s, ShIcons.Browser16, MakeRect(ar.left - 22, ar.top + 2, 16, 16), 255);
+    /* Refresh and Stop */
+    for (int k = 0; k < 2; k++) {
+        int id = k ? BR_STOP : BR_REFRESH;
+        RECT r = ButtonRect(c, id);
+        BOOLEAN en = id == BR_STOP ? loading : TRUE;
+        if (en && w->Hot == id) { GdiRoundRect(s, r, 3, RGB(250, 252, 255), RGB(214, 232, 252)); GdiRoundFrame(s, r, 3, RGB(120, 160, 210)); }
+        Glyph(s, MakeRect(r.left, r.top - 1, 24, 24), id, en);
+    }
+    /* the search box */
+    RECT sr = ButtonRect(c, BR_SEARCH);
+    GdiFillRect(s, sr, RGB(255, 255, 255));
+    GdiRoundFrame(s, sr, 2, w->Hot == BR_SEARCH ? RGB(60, 127, 177) : RGB(130, 150, 180));
+    FontDrawFit(s, Apxw.FontUi, sr.left + 6, sr.top + 15, "Search the Web", RGB(140, 146, 156), sr.right - sr.left - 30);
+    GdiRoundFrame(s, MakeRect(sr.right - 17, sr.top + 5, 8, 8), 4, RGB(40, 90, 160));
+    GdiLine(s, sr.right - 10, sr.top + 13, sr.right - 6, sr.top + 17, RGB(40, 90, 160));
+    GdiLine(s, sr.right - 9, sr.top + 13, sr.right - 5, sr.top + 17, RGB(40, 90, 160));
+    /* the tab row: the tabs, the new tab, then Home and Tools */
+    RECT tr = MakeRect(c.left, c.top + IE7_NAV, c.right - c.left, IE7_TABS);
+    GdiGradientRect(s, tr, RGB(232, 240, 251), RGB(210, 224, 244));
+    GdiFillRect(s, MakeRect(tr.left, tr.bottom - 1, tr.right - tr.left, 1), RGB(150, 170, 200));
+    FontDraw(s, Apxw.FontUiBold, tr.left + 10, tr.top + 20, "Tabs", RGB(60, 80, 110));
+    for (int i = 0; i < TabCount; i++) {
+        RECT t = TabRect(c, i);
+        BOOLEAN on = i == Cur, hot = w->Hot == BR_TAB + i || w->Hot == BR_TABCLOSE + i;
+        if (on) GdiRoundRect(s, MakeRect(t.left, t.top, t.right - t.left, t.bottom - t.top + 2), 4, RGB(255, 255, 255), RGB(246, 249, 253));
+        else GdiRoundRect(s, MakeRect(t.left, t.top + 2, t.right - t.left, t.bottom - t.top), 4, hot ? RGB(240, 247, 255) : RGB(222, 233, 248), hot ? RGB(214, 230, 250) : RGB(196, 214, 240));
+        GdiRoundFrame(s, MakeRect(t.left, t.top + (on ? 0 : 2), t.right - t.left, t.bottom - t.top + (on ? 4 : 0)), 4, RGB(140, 160, 190));
+        if (ShIcons.Browser16) GdiDrawImageScaled(s, ShIcons.Browser16, MakeRect(t.left + 6, t.top + 6, 16, 16), 255);
+        FontDrawFit(s, Apxw.FontUi, t.left + 26, t.top + 18, TabTitle(i), RGB(20, 30, 50), t.right - t.left - (on ? 50 : 32));
+        if (on && TabCount > 1) {
+            RECT x = TabCloseRect(c, i);
+            ULONG xc = w->Hot == BR_TABCLOSE + i ? RGB(200, 40, 30) : RGB(110, 120, 140);
+            for (LONG d = 0; d < 7; d++) { GdiFillRect(s, MakeRect(x.left + 5 + d, x.top + 5 + d, 2, 1), xc); GdiFillRect(s, MakeRect(x.left + 11 - d, x.top + 5 + d, 2, 1), xc); }
+        }
+    }
+    if (TabCount < MAX_TABS) {
+        RECT n = ButtonRect(c, BR_NEWTAB);
+        GdiRoundRect(s, n, 3, w->Hot == BR_NEWTAB ? RGB(240, 247, 255) : RGB(222, 233, 248), w->Hot == BR_NEWTAB ? RGB(214, 230, 250) : RGB(200, 216, 240));
+        GdiRoundFrame(s, n, 3, RGB(150, 170, 200));
+        GdiFillRect(s, MakeRect(n.left + 9, n.top + 12, 8, 2), RGB(60, 120, 60));
+        GdiFillRect(s, MakeRect(n.left + 12, n.top + 9, 2, 8), RGB(60, 120, 60));
+    }
+    static PCSTR const cmd[2] = { "Home", "Tools" };
+    for (int k = 0; k < 2; k++) {
+        int id = k ? BR_MENU : BR_HOME;
+        RECT r = ButtonRect(c, id);
+        if (w->Hot == id) { GdiRoundRect(s, r, 3, RGB(250, 252, 255), RGB(214, 232, 252)); GdiRoundFrame(s, r, 3, RGB(120, 160, 210)); }
+        if (!k) Glyph(s, MakeRect(r.left - 2, r.top - 1, 24, 24), BR_HOME, TRUE);
+        FontDraw(s, Apxw.FontUi, r.left + (k ? 8 : 22), r.top + 15, cmd[k], RGB(20, 30, 50));
+        if (k) for (LONG d = 0; d < 3; d++) GdiFillRect(s, MakeRect(r.right - 14 + d, r.top + 9 + d, 7 - 2 * d, 1), RGB(20, 30, 50));
+    }
+}
+
 static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
 {
     RECT clip = s->Clip;
+    BOOLEAN loading = Load && Load->Phase < 3 && !Load->Cancel;
+    if (Ie7()) { PaintIe7(w, s, c); goto bars; }
     /* the menu bar */
     GdiFillRect(s, MakeRect(c.left, c.top, c.right - c.left, MENU_H + TOOL_H + ADDR_H), FACE);
     for (int i = 0; i < 6; i++) {
@@ -1498,7 +1622,6 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
     GdiFillRect(s, MakeRect(c.left, c.top + MENU_H - 1, lg.left - c.left, 1), SHADOW);
     GdiFillRect(s, MakeRect(c.left, c.top + MENU_H, lg.left - c.left, 1), RGB(255, 255, 255));
     /* the Standard Buttons: a picture, its name under it; flat, raised under the pointer */
-    BOOLEAN loading = Load && Load->Phase < 3 && !Load->Cancel;
     LONG sx = c.left + 6;
     for (ULONG i = 0; i < ARRAYSIZE(TbBtns); i++) {
         int id = TbBtns[i].Id;
@@ -1561,6 +1684,7 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
     GdiFillRect(s, MakeRect(go.right + 6, ay + 4, 1, ADDR_H - 8), SHADOW);
     GdiFillRect(s, MakeRect(go.right + 7, ay + 4, 1, ADDR_H - 8), RGB(255, 255, 255));
     FontDraw(s, Apxw.FontUi, go.right + 14, ay + 17, "Links", RGB(0, 0, 0));
+bars:
     if (LiveBarOn()) LivePaint(w, s, c);
     if (PopupBlocked[0]) {                           /* the Information Bar: pale yellow, a shield, the message */
         RECT ib = MakeRect(c.left, c.top + BAR_H - INFO_H, c.right - c.left, INFO_H);
@@ -1627,6 +1751,21 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
 static int HitTest(PSHWINDOW w, LONG x, LONG y, RECT c)
 {
     UNREFERENCED_PARAMETER(w);
+    if (Ie7() && y < c.top + IE7_NAV + IE7_TABS) {
+        if (y >= c.top + IE7_NAV) {
+            for (int i = 0; i < TabCount; i++) {
+                RECT t = TabRect(c, i), xr = TabCloseRect(c, i);
+                if (i == Cur && TabCount > 1 && PtInRect(&xr, x, y)) return BR_TABCLOSE + i;
+                if (PtInRect(&t, x, y)) return BR_TAB + i;
+            }
+            static const int tids[] = { BR_NEWTAB, BR_HOME, BR_MENU };
+            for (ULONG i = 0; i < ARRAYSIZE(tids); i++) { RECT r = ButtonRect(c, tids[i]); if ((tids[i] != BR_NEWTAB || TabCount < MAX_TABS) && PtInRect(&r, x, y)) return tids[i]; }
+            return 0;
+        }
+        static const int nids[] = { BR_BACK, BR_FORWARD, BR_GO, BR_REFRESH, BR_STOP, BR_SEARCH, BR_ADDRESS };
+        for (ULONG i = 0; i < ARRAYSIZE(nids); i++) { RECT r = ButtonRect(c, nids[i]); if (nids[i] == BR_ADDRESS) { r.left -= 26; r = InflateRectR(r, 3); } if (PtInRect(&r, x, y)) return nids[i]; }
+        return 0;
+    }
     if (y < c.top + TAB_H) {
         for (int i = 0; i < TabCount; i++) {
             RECT t = TabRect(c, i), xr = TabCloseRect(c, i);
@@ -1887,7 +2026,7 @@ static VOID Click(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
     }
     case BR_REFRESH: Refresh(); break;
     case BR_HOME: Navigate(HOME_URL, NULL, 0); break;
-    case BR_GO: GoAddress(); break;
+    case BR_GO: if (Ie7()) { Click(w, BR_MBAR + 3, x, y, Dbl); return; } GoAddress(); break;
     case BR_ADDRESS:
         if (!AddressFocus) { AddressFocus = TRUE; Focus = NULL; Address.AllSelected = TRUE; Address.Caret = Address.Len; }
         else ShEditClick(&Address, ButtonRect(c, BR_ADDRESS), x);
