@@ -17,7 +17,8 @@
 #include "shell.h"
 
 static const CHAR KeyAlphabet[] = "BCDFGHJKMPQRTVWXY2346789";
-const PCSTR ShEditionNames[ED_COUNT] = { "Home", "Professional", "Workstation", "Server", "Media Center", "Ultimate", "Starter",
+/* ApexOS 2008: Vista's editions are Home Basic (ED_HOME), Home Premium (ED_MEDIACENTER), Business and Ultimate */
+const PCSTR ShEditionNames[ED_COUNT] = { "Home Basic", "Professional", "Workstation", "Server", "Home Premium", "Ultimate", "Starter",
                                          "Enterprise", "Business", "Embedded", "Student", "Educator" };
 const PCSTR ShArchNames[2] = { "x86", "x86-64" };
 BOOLEAN ShServerDisc;                         /* the ApexOS Server disc (its \\APEX\\SERVER.INI) */
@@ -75,7 +76,12 @@ int ShCheckProductKeyEx(PCSTR Key, int *Arch)
     if (Arch) *Arch = ARCH_X86;
     if (!Key || KeyChars(Key, k) != 25) return ED_NONE;
     for (int i = 0; i < 25; i++) if (AlphaIndex(k[i]) < 0) return ED_NONE;
-    if (KeySums(k, "ApexOS 2008:")) return ED_PROFESSIONAL;
+    /* ApexOS 2008: a key for each of Vista's four editions (tools/mkkeys.py product "ApexOS 2008 Ultimate") */
+    static const struct { PCSTR Salt; int Edition; } eds[] = {
+        { "ApexOS 2008 Home Basic:", ED_HOME }, { "ApexOS 2008 Home Premium:", ED_MEDIACENTER },
+        { "ApexOS 2008 Business:", ED_BUSINESS }, { "ApexOS 2008 Ultimate:", ED_ULTIMATE },
+    };
+    for (ULONG i = 0; i < ARRAYSIZE(eds); i++) if (KeySums(k, eds[i].Salt)) return eds[i].Edition;
     return ED_NONE;
 }
 
@@ -138,7 +144,7 @@ BOOLEAN ShEditionHas(ULONG Feature)
     case FEAT_ENTERPRISE:   return e == ED_ENTERPRISE;
     case FEAT_LOCKED_LOOK:  return e == ED_ENTERPRISE || school;   /* the edition's background, always */
     case FEAT_EMBEDDED:     return e == ED_EMBEDDED;
-    case FEAT_PLAIN_SCREENS: return e == ED_SERVER || e == ED_ENTERPRISE || e == ED_BUSINESS || e == ED_EMBEDDED || school;
+    case FEAT_PLAIN_SCREENS: return e == ED_SERVER || e == ED_ENTERPRISE || e == ED_EMBEDDED || school;   /* (ApexOS 2008: Business has the Welcome screen, like Vista's) */
     case FEAT_NOT_EMBEDDED: return e != ED_EMBEDDED && !school;
     case FEAT_SCHOOL:       return school;
     case FEAT_CLASSROOM:    return e == ED_EDUCATOR;
@@ -153,10 +159,11 @@ BOOLEAN ShEditionHas(ULONG Feature)
    Embedded Classic only; Business has them all, like Professional. Plus themes need Apex Plus. */
 BOOLEAN ShThemeAllowedFor(int Edition, ULONG Theme)
 {
-    /* ApexOS 2008: ApexOS Basic and Classic always; the Aero glass themes when the computer can show them */
-    UNREFERENCED_PARAMETER(Edition);
+    /* ApexOS 2008: ApexOS Basic and Classic always; the Aero glass themes when the computer can show them - and not in
+       Home Basic, which, like Vista's, has no glass */
     if (Theme >= SH_THEME_COUNT || !ShThemes[Theme].Name) return FALSE;
     if (ShThemes[Theme].Style == STYLE_CLASSIC || ShThemes[Theme].Basic) return TRUE;
+    if (Edition == ED_HOME) return FALSE;
     return ShThemes[Theme].Style == STYLE_AERO && ShAeroCapable(NULL, 0);
 }
 
@@ -177,7 +184,9 @@ ULONG ShFirstAllowedTheme(int Edition)
 PCSTR ShEditionName(VOID)
 {
     static CHAR b[40];
-    _snprintf(b, sizeof(b), "ApexOS 2008");
+    int e = ShEffectiveEdition();
+    if (e == ED_HOME || e == ED_MEDIACENTER || e == ED_BUSINESS || e == ED_ULTIMATE) _snprintf(b, sizeof(b), "ApexOS 2008 %s", ShEditionNames[e]);
+    else _snprintf(b, sizeof(b), "ApexOS 2008");
     return b;
 }
 

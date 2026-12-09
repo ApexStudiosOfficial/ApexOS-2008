@@ -32,7 +32,7 @@ enum {
     DESK_OPEN, DESK_OPENNOTEPAD, DESK_CUT, DESK_COPY, DESK_DELETE, DESK_RENAME, DESK_PROPERTIES,
     DESK_SOUNDS, DESK_DATETIME, DESK_MUTE, DESK_VOLUME, DESK_SHOWDESK, DESK_TBPROPS, DESK_CLOSEWIN, DESK_MINWIN, DESK_RESTOREWIN, DESK_RESOLUTION, DESK_TASKMGR, DESK_EMPTYGARBAGE, DESK_DELETENOW,
     DESK_AUTOARRANGE, DESK_SELECTALL, DESK_OPENLOCATION, DESK_DESKICON, DESK_DESKICON_LAST = DESK_DESKICON + 3,
-    DESK_GADGET, DESK_GADGET_LAST = DESK_GADGET + 3, DESK_SIDEBAR, DESK_PIN, DESK_UNPIN, DESK_NEWWINDOW, DESK_CLOSEALL,
+    DESK_GADGET, DESK_GADGET_LAST = DESK_GADGET + 3, DESK_SIDEBAR, DESK_DREAM, DESK_PIN, DESK_UNPIN, DESK_NEWWINDOW, DESK_CLOSEALL,
     DESK_GROUPWIN, DESK_GROUPWIN_LAST = DESK_GROUPWIN + 31,     /* ApexOS 2008: a window picked from a group's list */
 };
 enum { DK_COMPUTER, DK_USER, DK_EXPLORER, DK_SETUP, DK_GARBAGE, DK_ITEM };       /* desktop icon kinds (User, Explorer: Milestone 32) */
@@ -566,6 +566,7 @@ static VOID ShLoadSettingsFile(VOID)
         else if (!_stricmp(buf, "DarkApps")) ShDarkApps = v != 0;
         else if (!_stricmp(buf, "Gadgets")) ShGadgetsShown = v & 15;
         else if (!_stricmp(buf, "Sidebar")) ShSidebar = v != 0;
+        else if (!_stricmp(buf, "DreamScene")) ShDreamScene = v != 0;
         else if (!_stricmp(buf, "GadgetPos")) {         /* x,y for each gadget */
             PCSTR q = eq + 1;
             for (int g = 0; g < 4 && *q; g++) {
@@ -621,9 +622,9 @@ NTSTATUS ShSaveSettings(VOID)
                        ShShowHiddenFiles ? 1 : 0, ShShowSuperHidden ? 1 : 0, ShFullPathTitle ? 1 : 0);
         n += _snprintf(text + n, sizeof(text) - n, "KeyDelay=%u\r\nKeyRate=%u\r\nCaretBlink=%u\r\n", ShKeyRepeatDelay, ShKeyRepeatRate, ShCaretBlink);
         n += _snprintf(text + n, sizeof(text) - n, "PointerSpeed=%d\r\nPointerPrecision=%u\r\nSwapButtons=%u\r\nDoubleClickMs=%u\r\nShutdownScreen=%u\r\n"
-                       "NightLight=%u\r\nFocusAssist=%u\r\nDarkApps=%u\r\nSidebar=%u\r\nGadgets=%u\r\nGadgetPos=%d,%d,%d,%d,%d,%d,%d,%d\r\nIconSet=%u\r\n",
+                       "NightLight=%u\r\nFocusAssist=%u\r\nDarkApps=%u\r\nDreamScene=%u\r\nSidebar=%u\r\nGadgets=%u\r\nGadgetPos=%d,%d,%d,%d,%d,%d,%d,%d\r\nIconSet=%u\r\n",
                        ShPointerSpeed, ShPointerPrecision ? 1 : 0, ShSwapButtons ? 1 : 0, ShDoubleClickMs, ShExitStyle,
-                       ShNightLight ? 1 : 0, ShFocusAssist ? 1 : 0, ShDarkApps ? 1 : 0, ShSidebar ? 1 : 0, ShGadgetsShown,
+                       ShNightLight ? 1 : 0, ShFocusAssist ? 1 : 0, ShDarkApps ? 1 : 0, ShDreamScene ? 1 : 0, ShSidebar ? 1 : 0, ShGadgetsShown,
                        ShGadgetX[0], ShGadgetY[0], ShGadgetX[1], ShGadgetY[1], ShGadgetX[2], ShGadgetY[2], ShGadgetX[3], ShGadgetY[3], ShIconSet);
         n += _snprintf(text + n, sizeof(text) - n, "[Taskbar]\r\nAutoHide=%u\r\nSmallButtons=%u\r\nLocation=%u\r\nClock=%u\r\n"
                        "VolumeIcon=%u\r\nShowDesktopButton=%u\r\nStartMenu=%u\r\n", ShTaskbar.AutoHide, ShTaskbar.Small, ShTaskbar.Top,
@@ -3204,6 +3205,8 @@ static int CompareDesk(DESK_ITEM *a, DESK_ITEM *b)
     return _wcsicmp(a->Name, b->Name);
 }
 
+static VOID InvalidateDesktop(VOID);
+VOID ShInvalidateDesktop(VOID) { ShInvalidate(ShWorkArea()); }      /* ApexOS 2008: DreamScene */
 static VOID InvalidateDesktop(VOID)
 {
     ShInvalidate(MakeRect(0, 0, W, H));
@@ -3484,7 +3487,7 @@ static VOID SetupLook(BOOLEAN On, BOOLEAN Colors16)
         ShSetupMode = TRUE;                     /* (before the boot screen's end looks: it keeps the 16 colours) */
         ShSetup16 = Colors16;
         if (Colors16) { ShDepthOverride = 16; ShAnimations = FALSE; } else ShDepthOverride = 0;
-        ShSettings.Theme = SH_CLASSIC_THEME;
+        ShSettings.Theme = Colors16 ? SH_CLASSIC_THEME : SH_DEFAULT_THEME;   /* ApexOS 2008: Setup is ApexOS Basic */
         ShComputeColors();
         return;
     }
@@ -3621,6 +3624,7 @@ static VOID DesktopCommand(int Cmd)
     case DESK_PERSONALIZE: ShOpenWindow(&VistaPerWindow); ShBringToFront(&VistaPerWindow); break;   /* ApexOS 2008: Vista's Personalization */
     case DESK_GADGET: case DESK_GADGET + 1: case DESK_GADGET + 2: case DESK_GADGET + 3: ShGadgetToggle(Cmd - DESK_GADGET); break;
     case DESK_SIDEBAR: ShSidebar = !ShSidebar; ShSaveSettings(); ShInvalidate(MakeRect(0, 0, W, H)); break;
+    case DESK_DREAM: ShSetDreamScene(!ShDreamScene); ShSaveSettings(); break;
     case DESK_SOUNDS: ShOpenWindow(&SoundsWindow); break;
     case DESK_REFRESH: ReloadDesktop(); ShInvalidate(MakeRect(0, 0, W, H)); break;
     case DESK_VIEW_SMALL: case DESK_VIEW_MEDIUM: case DESK_VIEW_LARGE:
@@ -3779,6 +3783,7 @@ static VOID DesktopContextMenu(int Icon, LONG x, LONG y)
         gad[5] = (SH_MENU_ITEM){ "Show Sidebar", DESK_SIDEBAR, FALSE, ShSidebar };
         m[n++] = (SH_MENU_ITEM){ "Gadgets", 0, .Sub = gad, .SubCount = 6 };
     }
+    if (ShDreamSceneAvailable()) m[n++] = (SH_MENU_ITEM){ "Apex DreamScene", DESK_DREAM, FALSE, ShDreamScene };   /* Ultimate */
     m[n++] = (SH_MENU_ITEM){ "Personalize", DESK_PERSONALIZE };
     DeskSelectOnly(-1);
     DesktopFocused = TRUE;
@@ -5769,18 +5774,18 @@ VOID DesktopThread(PVOID Context)
     ReloadDesktop();
     BOOLEAN guiSetup = !FromDisc && SetupGuiPending();     /* Apex99: the Setup Wizard, after the text screens' restart */
     BOOLEAN firstBoot = !FromDisc && !guiSetup && ShFirstBoot && !ShAccountCount;
-    if (FromDisc || firstBoot || guiSetup) SetupLook(TRUE, FromDisc);   /* the disc's Setup in 16 colours, nothing animated */
+    if (FromDisc || firstBoot || guiSetup) SetupLook(TRUE, FALSE);      /* ApexOS 2008: Setup in full colour, in ApexOS Basic (Vista's) */
     if (FromDisc) {                                       /* like booting a Windows disc: the Setup environment */
         ShSetupMode = TRUE;
         InstallWallpaper(SetupBuildBackground(W, H), FALSE);
-        SetupStartTextMode();                             /* Apex99: Windows 2000's blue text screens first, then the wizard */
+        SetupStartWizard();                               /* ApexOS 2008: Vista's Setup - the wizard straight away, no text screens */
     } else if (guiSetup) {
         ShSetupMode = TRUE;
-        InstallWallpaper(SetupBuildToyBackground(W, H, "Setup"), FALSE);
+        InstallWallpaper(SetupBuildBackground(W, H), FALSE);
         SetupBeginGuiPhase();
     } else if (firstBoot) {                               /* installed, never started: the OOBE (ApexOS 2008: oobe.c) */
         ShSetupMode = TRUE;
-        InstallWallpaper(SetupBuildToyBackground(W, H, NULL), FALSE);
+        InstallWallpaper(SetupBuildBackground(W, H), FALSE);
         OobeBegin();
     }
     if (ShAccountCount && autoLogon < 0 && !guiSetup) BeginLogon(LOGON_WELCOME);
@@ -5918,7 +5923,7 @@ VOID DesktopThread(PVOID Context)
         ShGameDesktopTick();
         HostDesktopTick();
         ShVdTick(ShSetupMode || LogonActive || DragMode != DRAG_NONE || MenuOpen || PopupOpen || FullWin != NULL);
-        if (!ShSetupMode && !LogonActive) { PreviewTick(); SnapLayoutTick(); ShGadgetsTick(); }
+        if (!ShSetupMode && !LogonActive) { PreviewTick(); SnapLayoutTick(); ShGadgetsTick(); ShDreamSceneTick(); }
         if (NetFlyOpen && NfChanged()) InvalidateNetFly();
         else if (!NetFlyOpen && WlanGeneration != SeenWlanGen) { SeenWlanGen = WlanGeneration; ShInvalidate(NetTrayRect()); }
         if (PopupShownAt) {                             /* the menu fading in: once more after it ends, at full strength */

@@ -426,7 +426,7 @@ $(B)/ApexOS2008.iso: $(B)/ApexOS-Full-$(ARCH).iso tools/mkotf.py $(wildcard asse
 	rm -rf $(B)/iso-2008 && cp -r $(B)/iso $(B)/iso-2008
 	$(PY) tools/mkotf.py $(B)/iso-2008/APEX/FONTS
 	cp assets/plus99/*.JPG $(B)/iso-2008/APEX/WEB/
-	printf '[Edition]\r\nEdition=Professional\r\nArch=x86\r\nProduct=ApexOS 2008\r\n' > $(B)/iso-2008/APEX/EDITION.INI
+	printf '[Edition]\r\nArch=x86\r\nProduct=ApexOS 2008\r\n' > $(B)/iso-2008/APEX/EDITION.INI
 	rm -rf $(B)/iso-2008/APEX/WEB/EDITIONS $(B)/iso-2008/SETUP-WINDOWS.EXE $(B)/iso-2008/Setup-Linux
 	printf 'ApexSoft ApexOS 2008 installation disc\r\nStart the computer from this disc to install ApexOS 2008 on the hard disk.\r\nTo upgrade Apex97 or Apex99, run SETUP.EXE on this disc from its desktop.\r\n' > $(B)/iso-2008/README.TXT
 	APEX_VOLID=APEX2008 $(PY) tools/mkiso.py $(B)/iso-2008 BOOT/APXLDR.BIN $@ --bootfiles $(BOOTFILES) --mbr $(B)/APXHYB.BIN --efi BOOT/EFIBOOT.IMG

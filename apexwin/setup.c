@@ -1276,6 +1276,15 @@ static VOID InstallWork(VOID)
     WCHAR efiLetter;
     if (!PrepareTarget(&part, &efiLetter, path)) return;
 
+    /* ApexOS 2008: an upgrade from 97, 99 or 2003 starts in ApexOS Basic (noted before the new files go over the old) */
+    BOOLEAN toBasic = FALSE;
+    if (Upgrade) {
+        WCHAR ed[64];
+        PCHAR d; ULONG n;
+        LetterPath(ed, TargetLetter, L"ApexOS\\EDITION.INI");
+        toBasic = TRUE;
+        if (NT_SUCCESS(IoReadWholeFile(ed, (PVOID *)&d, &n))) { for (ULONG i = 0; i + 4 <= n; i++) if (!memcmp(d + i, "2008", 4)) toBasic = FALSE; ExFreePool(d); }
+    }
     /* the files */
     Step = 1;
     WCHAR src[16];
@@ -1327,7 +1336,7 @@ static VOID InstallWork(VOID)
     {   /* Apex99: the rest is the Setup Wizard's, after the restart (GUISETUP.INI), as from the text screens */
         CHAR text[200];
         int n = _snprintf(text, sizeof(text), "; ApexOS 2008 Setup: the Setup Wizard runs at the next start\r\n[GuiSetup]\r\nUpgrade=%u\r\n"
-                          "FileSystem=%s\r\nPartition=%u\r\n", Upgrade ? 1 : 0, FsNames[FsChoice], part);
+                          "FileSystem=%s\r\nPartition=%u\r\nProductKey=%s\r\nBasicLook=%u\r\n", Upgrade ? 1 : 0, FsNames[FsChoice], part, KeyRaw, toBasic ? 1 : 0);
         LetterPath(path, TargetLetter, L"ApexOS\\GUISETUP.INI");
         st = IoWriteWholeFile(path, text, (ULONG)n);
     }
@@ -1477,6 +1486,52 @@ static NTSTATUS SaveGuiFiles(VOID)
     return STATUS_SUCCESS;
 }
 
+/* ApexOS 2008: the first upgrade to 2008 starts in ApexOS Basic, in 32-bit colour (every account's settings.ini) */
+static BOOLEAN ToBasic;
+static VOID BasicLook(PCWSTR Path)
+{
+    PCHAR old; ULONG size;
+    if (!NT_SUCCESS(IoReadWholeFile(Path, (PVOID *)&old, &size))) return;
+    PCHAR text = ExAllocatePoolWithTag(NonPagedPool, size + 128, 'tuSA');
+    if (!text) { ExFreePool(old); return; }
+    ULONG n = 0;
+    for (PCHAR p = old, end = old + size; p < end;) {
+        PCHAR line = p;
+        while (p < end && *p != '\n') p++;
+        ULONG ln = (ULONG)(p - line);
+        if (p < end) p++;
+        if (ln && line[ln - 1] == '\r') ln--;
+        if (!_strnicmp(line, "Theme=", 6)) n += (ULONG)_snprintf(text + n, 32, "Theme=%u\r\n", SH_DEFAULT_THEME);
+        else if (!_strnicmp(line, "ThemeName=", 10)) n += (ULONG)_snprintf(text + n, 64, "ThemeName=%s\r\n", ShThemes[SH_DEFAULT_THEME].Name);
+        else if (!_strnicmp(line, "Colors=", 7)) n += (ULONG)_snprintf(text + n, 32, "Colors=32\r\n");
+        else { memcpy(text + n, line, ln); n += ln; text[n++] = '\r'; text[n++] = '\n'; }
+    }
+    IoWriteWholeFile(Path, text, n);
+    ExFreePool(text);
+    ExFreePool(old);
+}
+static VOID BasicLookUsers(VOID)
+{
+    HANDLE h;
+    if (!NT_SUCCESS(ZwOpenFile(&h, L"C:\\Users", FILE_DIRECTORY_FILE))) return;
+    PUCHAR buf = ExAllocatePoolWithTag(NonPagedPool, 4096, 'tuSA');
+    BOOLEAN first = TRUE;
+    ULONG got;
+    while (buf && NT_SUCCESS(ZwQueryDirectoryFile(h, buf, 4096, TRUE, first, &got))) {
+        first = FALSE;
+        PFILE_DIRECTORY_INFORMATION d = (PFILE_DIRECTORY_INFORMATION)buf;
+        WCHAR name[64], p[160];
+        ULONG nl = MIN(d->FileNameLength / 2, 63u);
+        memcpy(name, d->FileName, nl * 2);
+        name[nl] = 0;
+        if (!(d->FileAttributes & FILE_ATTRIBUTE_DIRECTORY) || name[0] == L'.') continue;
+        _snwprintf(p, ARRAYSIZE(p), L"C:\\Users\\%s\\settings.ini", name);
+        BasicLook(p);
+    }
+    if (buf) ExFreePool(buf);
+    ZwClose(h);
+}
+
 static VOID GuiInstallWork(VOID)
 {
     NTSTATUS st;
@@ -1498,6 +1553,7 @@ static VOID GuiInstallWork(VOID)
     Permille = 800;
     strcpy(Current, "Saving your settings");
     st = Upgrade ? SaveSettingsFiles(L'C') : SaveGuiFiles();
+    if (NT_SUCCESS(st) && Upgrade && ToBasic) { BasicLook(L"C:\\ApexOS\\settings.ini"); BasicLookUsers(); }
     if (!NT_SUCCESS(st)) { Fail("Your settings could not be saved", st); return; }
     Step = 3;
     Permille = 940;
@@ -1599,6 +1655,13 @@ PSURFACE SetupBuildBackground(LONG W, LONG H)
      */
     PSURFACE s = GdiCreateSurface(W, H);
     if (!s) return NULL;
+    if (!ShSetup16) {                          /* ApexOS 2008: Vista's Setup screen - the aurora, nothing else */
+        if (Apxw.Wallpaper) GdiStretchSurface(s, MakeRect(0, 0, W, H), Apxw.Wallpaper, MakeRect(0, 0, Apxw.Wallpaper->Width, Apxw.Wallpaper->Height), 0);
+        else GdiGradientRect(s, MakeRect(0, 0, W, H), RGB(10, 40, 70), RGB(20, 110, 80));
+        PCSTR copy = "Copyright (C) 1983-2008 ApexSoft";
+        FontDraw(s, Apxw.FontSmall, W - 16 - FontMeasure(Apxw.FontSmall, copy), H - 12, copy, RGB(210, 230, 220));
+        return s;
+    }
     GdiFillRect(s, MakeRect(0, 0, W, H), RGB(0, 0, 128));
     PAPXIMAGE mark = Apxw.Logo ? Apxw.Logo : SETUP_LOGO;
     if (mark) GdiDrawImageScaled(s, mark, MakeRect(24, 14, 60, 60), 255);
@@ -1736,17 +1799,18 @@ static VOID GuiPlaceWizard(VOID)
 #define HEAD_H 54                       /* the interior pages' white header */
 #define FOOT_H 42                       /* the buttons' strip */
 #define WM_W   164                      /* the exterior pages' watermark */
-#define WIZ_W  480                      /* Apex99: the wizard's size, like the old Apex99 Setup's (480 x 340) */
-#define WIZ_H  340
+#define WIZ_W  600                      /* ApexOS 2008: Vista's Setup window (Apex99's was 480 x 340) */
+#define WIZ_H  420
 static RECT ContentRect(RECT c) { return (RECT){ c.left + 22, c.top + HEAD_H + 4, c.right - 22, c.bottom - FOOT_H - 6 }; }
 static RECT ExtRect(RECT c) { return (RECT){ c.left + WM_W + 16, c.top + 16, c.right - 16, c.bottom - FOOT_H - 10 }; }
 static RECT CancelRect(RECT c) { return MakeRect(c.right - 10 - 75, c.bottom - 32, 75, 23); }
 static RECT NextRect(RECT c) { return MakeRect(c.right - 10 - 75 - 8 - 75, c.bottom - 32, 75, 23); }
 static RECT BackRect(RECT c) { return MakeRect(c.right - 10 - 75 - 8 - 75 - 75, c.bottom - 32, 75, 23); }
 static RECT WelcomeOptRect(RECT c, int i) { RECT r = ExtRect(c); return MakeRect(r.left, r.top + 166 + i * 24, r.right - r.left, 22); }
-static RECT InstallNowRect(RECT c) { return WelcomeOptRect(c, 0); }
-static RECT RepairRect(RECT c) { return WelcomeOptRect(c, 1); }
-static RECT TryRect(RECT c) { return WelcomeOptRect(c, 2); }
+/* ApexOS 2008: Vista's first page - the big Install now button in the middle, the other two as links at the bottom left */
+static RECT InstallNowRect(RECT c) { return MakeRect((c.left + c.right) / 2 - 110, c.top + 210, 220, 52); }
+static RECT RepairRect(RECT c) { return MakeRect(c.left + 24, c.bottom - 62, 220, 18); }
+static RECT TryRect(RECT c) { return MakeRect(c.left + 24, c.bottom - 38, 260, 18); }
 static RECT KeyRect(RECT c) { RECT r = ContentRect(c); return MakeRect(r.left + 96, r.top + 76, 270, 26); }
 static RECT LicRect(RECT c) { RECT r = ContentRect(c); return MakeRect(r.left, r.top + 4, r.right - r.left, r.bottom - r.top - 32); }
 static RECT AcceptRect(RECT c) { RECT r = ContentRect(c); return MakeRect(r.left, r.bottom - 22, 240, 20); }
@@ -1798,6 +1862,7 @@ static RECT NetLocRect(RECT c, int i) { RECT r = ContentRect(c); return MakeRect
 /* the 3-D edges of the time: sunken (a text box, a list) and etched (a separator line) */
 static VOID Sunken(PSURFACE s, RECT r)
 {
+    if (!ShSetup16) { GdiRoundFrame(s, r, 2, RGB(171, 173, 179)); return; }   /* ApexOS 2008: Vista's thin grey edge */
     LONG w = r.right - r.left, h = r.bottom - r.top;
     GdiFillRect(s, MakeRect(r.left, r.top, w, 1), SHADOW);
     GdiFillRect(s, MakeRect(r.left, r.top, 1, h), SHADOW);
@@ -1852,6 +1917,12 @@ static VOID Check(PSURFACE s, LONG x, LONG y, BOOLEAN On, BOOLEAN Hot, BOOLEAN E
 {
     UNREFERENCED_PARAMETER(Hot);
     RECT b = MakeRect(x, y, 13, 13);
+    if (!ShSetup16) {
+        GdiRoundRect(s, b, 2, RGB(244, 246, 248), RGB(222, 226, 232));
+        GdiRoundFrame(s, b, 2, Enabled ? RGB(28, 28, 28) : RGB(160, 160, 160));
+        if (On) for (int d = 0; d < 2; d++) { GdiLine(s, x + 3, y + 6 + d, x + 5, y + 8 + d, RGB(20, 60, 120)); GdiLine(s, x + 5, y + 8 + d, x + 10, y + 3 + d, RGB(20, 60, 120)); }
+        return;
+    }
     GdiFillRect(s, b, Enabled ? RGB(255, 255, 255) : FACE);
     Sunken(s, b);
     if (On) {
@@ -1866,6 +1937,12 @@ static VOID Check(PSURFACE s, LONG x, LONG y, BOOLEAN On, BOOLEAN Hot, BOOLEAN E
 /* an option button: a sunken white circle, a black dot when it's the one chosen */
 static VOID Radio(PSURFACE s, LONG x, LONG y, BOOLEAN On, BOOLEAN Enabled)
 {
+    if (!ShSetup16) {
+        GdiRoundRect(s, MakeRect(x, y, 13, 13), 6, RGB(244, 246, 248), RGB(214, 220, 228));
+        GdiRoundFrame(s, MakeRect(x, y, 13, 13), 6, Enabled ? RGB(28, 28, 28) : RGB(160, 160, 160));
+        if (On) GdiRoundRect(s, MakeRect(x + 3, y + 3, 7, 7), 3, RGB(100, 200, 90), RGB(20, 110, 40));
+        return;
+    }
     static const char *const ring[12] = {
         "    ssss    ", "  ssddddss  ", " sddoooodds ", " sdooooooWw ", "sdooooooooWw", "sdooooooooWw",
         "sdooooooooWw", "sdooooooooWw", " sdooooooWw ", " sWWooooWWw ", "  wwWWWWww  ", "    wwww    " };
@@ -1892,6 +1969,16 @@ static VOID Title(PSURFACE s, RECT r, PCSTR Text)
 
 static VOID ProgressBar(PSURFACE s, RECT r, ULONG Value, ULONG Max)
 {
+    if (!ShSetup16) {                           /* ApexOS 2008: Vista's green bar */
+        GdiRoundRect(s, r, 2, RGB(236, 236, 236), RGB(218, 218, 218));
+        GdiRoundFrame(s, r, 2, RGB(160, 160, 160));
+        LONG fw = (LONG)((ULONGLONG)(r.right - r.left - 2) * MIN(Value, Max) / MAX(Max, 1u));
+        if (fw > 2) {
+            GdiGradientRect(s, MakeRect(r.left + 1, r.top + 1, fw, r.bottom - r.top - 2), RGB(140, 230, 120), RGB(30, 160, 40));
+            GdiFillRect(s, MakeRect(r.left + 1, r.top + 1, fw, (r.bottom - r.top) / 2 - 1), ARGB(90, 255, 255, 255));
+        }
+        return;
+    }
     /* Windows 2000's: a sunken well that fills with navy blocks (still: no light sweeping along it) */
     GdiFillRect(s, r, RGB(255, 255, 255));
     GdiFillRect(s, MakeRect(r.left, r.top, r.right - r.left, 1), RGB(128, 128, 128));
@@ -1949,6 +2036,19 @@ static VOID WarnIcon(PSURFACE s, LONG x, LONG y, BOOLEAN Bad)
 static VOID Watermark(PSURFACE s, RECT r)
 {
     LONG W = r.right - r.left, H = r.bottom - r.top;
+    if (!ShSetup16) {                           /* ApexOS 2008: the aurora, with the orb */
+        GdiGradientRect(s, r, RGB(10, 30, 60), RGB(20, 90, 70));
+        for (LONG k = 0; k < 3; k++)
+            for (LONG x = 0; x < W; x++) {
+                LONG y = H / 2 + k * 30 - (LONG)((LONGLONG)(40 + k * 10) * GdiSin((LONG)((x * 2 + k * 90) * 1024 / MAX(W * 3, 1))) / 4096);
+                GdiFillRect(s, MakeRect(r.left + x, r.top + y, 1, 24 - k * 6), ARGB(60 - k * 15, 120, 255, 160));
+            }
+        PAPXIMAGE orb = Apxw.OrbBig ? Apxw.OrbBig : SETUP_LOGO;
+        if (orb) GdiDrawImageScaled(s, orb, MakeRect(r.left + (W - 80) / 2, r.top + 40, 80, 80), 255);
+        FontDraw(s, Apxw.FontDisplay, r.left + (W - FontMeasure(Apxw.FontDisplay, "ApexOS")) / 2, r.top + 160, "ApexOS", RGB(255, 255, 255));
+        FontDraw(s, Apxw.FontDisplay, r.left + (W - FontMeasure(Apxw.FontDisplay, "2008")) / 2, r.top + 192, "2008", RGB(140, 230, 180));
+        return;
+    }
     GdiGradientRect(s, r, RGB(40, 104, 210), RGB(120, 180, 245));
     static const ULONG hill[2][2] = { { RGB(110, 196, 80), RGB(60, 140, 44) }, { RGB(88, 176, 60), RGB(46, 116, 32) } };
     for (int k = 0; k < 2; k++)
@@ -2127,11 +2227,37 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
     Frame++;
     BOOLEAN ext = Exterior();
     HeadTitle = NULL;
+    if (Page == PG_WELCOME && !FirstBoot && !ShSetup16) {   /* ApexOS 2008: Vista's first page */
+        GdiGradientRect(s, c, RGB(255, 255, 255), RGB(232, 240, 250));
+        PAPXIMAGE orb = Apxw.OrbBig ? Apxw.OrbBig : SETUP_LOGO;
+        LONG cx = (c.left + c.right) / 2;
+        if (orb) GdiDrawImageScaled(s, orb, MakeRect(cx - 120, c.top + 70, 72, 72), 255);
+        FontDraw(s, Apxw.FontDisplay, cx - 36, c.top + 102, "ApexOS", RGB(60, 70, 90));
+        FontDraw(s, Apxw.FontDisplay, cx - 36 + FontMeasure(Apxw.FontDisplay, "ApexOS "), c.top + 102, "2008", RGB(30, 140, 70));
+        FontDraw(s, Apxw.FontUi, cx - 36, c.top + 124, ShEditionName(), RGB(110, 120, 140));
+        RECT ib = InstallNowRect(c);
+        BOOLEAN hot = w->Hot == E_INSTALLNOW;
+        GdiRoundRect(s, ib, 6, hot ? RGB(240, 250, 255) : RGB(250, 252, 255), hot ? RGB(190, 226, 252) : RGB(214, 230, 246));
+        GdiRoundFrame(s, ib, 6, hot ? RGB(60, 127, 177) : RGB(140, 160, 190));
+        GdiRoundRect(s, MakeRect(ib.left + 12, ib.top + 12, 28, 28), 14, RGB(110, 210, 90), RGB(30, 130, 40));
+        for (LONG k = 0; k < 7; k++) GdiFillRect(s, MakeRect(ib.left + 23 + k, ib.top + 19 + k, 2, 14 - 2 * k), RGB(255, 255, 255));
+        FontDraw(s, Apxw.FontDisplay, ib.left + 56, ib.top + 35, "Install now", RGB(20, 40, 80));
+        static PCSTR const links[2] = { "Repair your computer", "Try ApexOS 2008 without installing" };
+        for (int i = 0; i < 2; i++) {
+            RECT l = i ? TryRect(c) : RepairRect(c);
+            BOOLEAN h = w->Hot == (i ? E_TRY : E_REPAIR);
+            LONG lw = FontDraw(s, Apxw.FontUi, l.left, l.top + 14, links[i], h ? RGB(51, 153, 255) : RGB(0, 102, 204));
+            if (h) GdiFillRect(s, MakeRect(l.left, l.top + 16, lw, 1), RGB(51, 153, 255));
+        }
+        PCSTR copy = "Copyright (C) 1983-2008 ApexSoft. All rights reserved.";
+        FontDraw(s, Apxw.FontSmall, c.right - 16 - FontMeasure(Apxw.FontSmall, copy), c.bottom - 24, copy, RGB(120, 128, 140));
+        return;
+    }
     if (ext) {
         Watermark(s, MakeRect(c.left, c.top, WM_W, c.bottom - FOOT_H - c.top));
         GdiFillRect(s, MakeRect(c.left + WM_W, c.top, c.right - c.left - WM_W, c.bottom - FOOT_H - c.top), RGB(255, 255, 255));
         GdiFillRect(s, MakeRect(c.left, c.bottom - FOOT_H, c.right - c.left, FOOT_H), FACE);
-    } else GdiFillRect(s, c, FACE);
+    } else GdiFillRect(s, c, ShSetup16 ? FACE : RGB(255, 255, 255));
     RECT r = ext ? ExtRect(c) : ContentRect(c);
     LONG mw = r.right - r.left;
     CHAR b[300];
@@ -2256,9 +2382,16 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
         ULONG n = (ULONG)strlen(KeyRaw);
         if (n == 25 && KeyEdition != ED_NONE) {
             Tick16(s, k.right + 10, k.top + 18, RGB(0, 128, 0));
-            FontDraw(s, Apxw.FontUiBold, k.right + 30, k.top + 18, "ApexOS 2008", RGB(0, 128, 0));
-            Wrapped(s, Apxw.FontUi, r.left, k.bottom + 24, mw, "The key is right. ApexOS 2008 Professional: the desktop, Explorer, "
-                    "Apex Thundershock, Apex Mail, the games, Administrative Tools and Device Manager.", TEXT);
+            static PCSTR const what[4] = { "Home Basic: the essentials, in ApexOS Basic (no Aero glass).",
+                "Home Premium: Aero, Apex Media Center, Apex DVD Maker and the premium games.",
+                "Business: Aero, Administrative Tools, Backup and Apex Office.",
+                "Ultimate: everything in ApexOS 2008 - Aero, Media Center, Apex Office, Apex Games and Apex DreamScene." };
+            int wi = KeyEdition == ED_HOME ? 0 : KeyEdition == ED_MEDIACENTER ? 1 : KeyEdition == ED_BUSINESS ? 2 : 3;
+            CHAR en[48];
+            _snprintf(en, sizeof(en), "ApexOS 2008 %s", ShEditionNames[KeyEdition]);
+            FontDraw(s, Apxw.FontUiBold, k.right + 30, k.top + 18, en, RGB(0, 128, 0));
+            _snprintf(b, sizeof(b), "The key is right. %s", what[wi]);
+            Wrapped(s, Apxw.FontUi, r.left, k.bottom + 24, mw, b, TEXT);
         } else if (n == 25 && KeyWrongDisc) {
             WarnIcon(s, k.right + 10, k.top + 5, TRUE);
             KeyWrongText(b, sizeof(b));
@@ -2465,7 +2598,30 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
                 "can't be stopped halfway.", TEXT);
         break;
     }
-    case PG_INSTALL: {
+    case PG_INSTALL: if (!ShSetup16) {           /* ApexOS 2008: Vista's checklist, the same across the restart */
+        Title(s, r, Upgrade ? "Upgrading ApexOS 2008..." : "Installing ApexOS 2008...");
+        FontDrawFit(s, Apxw.FontUi, r.left, r.top + 14, "That's all the information we need right now. Your computer will restart several times during installation.", TEXT, mw);
+        static PCSTR const items[5] = { "Copying files", "Expanding files", "Installing features", "Installing updates", "Completing installation" };
+        int cur; ULONG pct = 0;
+        if (!GuiPhase) { cur = Step <= 1 ? 0 : 1; pct = cur == 0 ? MIN(Permille, 860u) * 100 / 860 : (MIN(MAX(Permille, 860u), 1000u) - 860) * 100 / 140; }
+        else { cur = Step <= 1 ? 2 : Step == 2 ? 3 : 4; pct = MIN(Permille, 1000u) / 10; }
+        for (int i = 0; i < 5; i++) {
+            LONG y = r.top + 52 + i * 24;
+            BOOLEAN done = i < cur;
+            if (done) Tick16(s, r.left, y, RGB(30, 140, 40));
+            CHAR line[80];
+            if (i == cur) _snprintf(line, sizeof(line), "%s (%u%%)", items[i], pct); else strcpy(line, items[i]);
+            FontDraw(s, i == cur ? Apxw.FontUiBold : Apxw.FontUi, r.left + 22, y, line, done || i == cur ? INK : RGB(150, 150, 150));
+        }
+        FontDrawFit(s, Apxw.FontSmall, r.left, r.top + 186, Current, DIM, mw);
+        /* the two stages along the bottom, like Vista's */
+        RECT st = MakeRect(r.left, r.bottom - 24, mw, 10);
+        ProgressBar(s, MakeRect(st.left, st.top, mw / 3, 8), 1, 1);
+        ProgressBar(s, MakeRect(st.left + mw / 3 + 4, st.top, mw - mw / 3 - 4, 8), (ULONG)(cur * 200 + pct * 2), 1000);
+        FontDraw(s, Apxw.FontSmall, st.left, st.bottom + 12, "1  Collecting information", DIM);
+        FontDraw(s, Apxw.FontSmall, st.left + mw / 3 + 4, st.bottom + 12, "2  Installing ApexOS 2008", INK);
+        break;
+    } else {
         Title(s, r, Upgrade ? "Upgrading ApexOS 2008..." : "Installing ApexOS 2008...");
         FontDrawFit(s, Apxw.FontUi, r.left, r.top + 14, "That's all Setup needs to know. It restarts the computer when it's done.", TEXT, mw);
         static PCSTR const steps[] = { "Preparing the disk", "Copying ApexOS 2008 files", "Installing features",
@@ -2491,7 +2647,7 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
         ULONGLONG left = DoneAt ? (DoneAt + 10000 > ShTicks() ? (DoneAt + 10000 - ShTicks() + 999) / 1000 : 0) : 10;
         if (GuiPhase)
             _snprintf(b, sizeof(b), "ApexOS 2008 is %s. If there's a disc in the drive, take it out.\n\nYour computer restarts in %u seconds%s.",
-                      Upgrade ? "upgraded" : "installed", (ULONG)left, Upgrade ? "" : "; then log on as Administrator with the password you chose");
+                      Upgrade ? "upgraded" : "installed", (ULONG)left, Upgrade ? "" : ", and then you choose your user name and picture");
         else
             _snprintf(b, sizeof(b), "Setup has finished copying ApexOS 2008 to %c:.\n\nYour computer restarts in %u seconds. If the disc is "
                       "still in the drive, don't press a key when it asks: the installed ApexOS 2008 starts after a few seconds.",
@@ -2647,15 +2803,27 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
         case PG_NETWORK: HeadTitle = "Networking Settings"; sub = "Installing networking software."; break;
         case PG_WORKGROUP: HeadTitle = "Workgroup or Computer Domain"; sub = "A domain is a group of computers run by an administrator."; break;
         }
+        if (!ShSetup16) {                           /* ApexOS 2008: Vista's pages - no strip, the question in big blue words */
+            static PCSTR vt;
+            vt = Page == PG_KEY ? "Type your product key for activation" : Page == PG_LICENSE ? "Please read the license terms"
+               : Page == PG_TYPE ? "Which type of installation do you want?" : Page == PG_DISK && !DiskUtilityOnly ? "Where do you want to install ApexOS 2008?"
+               : Page == PG_INSTALL ? (Upgrade ? "Upgrading ApexOS 2008..." : "Installing ApexOS 2008...") : Page == PG_REPAIR ? "System Recovery Options"
+               : HeadTitle;
+            GdiFillRect(s, MakeRect(c.left, c.top, c.right - c.left, HEAD_H), RGB(255, 255, 255));
+            if (vt) FontDrawFit(s, Apxw.FontDisplay, c.left + 22, c.top + 36, vt, RGB(0, 51, 153), c.right - c.left - 44);
+            (void)sub;
+        } else {
         GdiFillRect(s, MakeRect(c.left, c.top, c.right - c.left, HEAD_H), RGB(255, 255, 255));
         Etched(s, c.left, c.top + HEAD_H, c.right - c.left);
         if (HeadTitle) FontDraw(s, Apxw.FontUiBold, c.left + 18, c.top + 20, HeadTitle, INK);
         if (sub) FontDrawFit(s, Apxw.FontUi, c.left + 34, c.top + 38, sub, TEXT, c.right - c.left - 100);
         if (SETUP_LOGO) GdiDrawImageScaled(s, SETUP_LOGO, MakeRect(c.right - 50, c.top + 7, 40, 40), 255);
+        }
     }
 
-    /* the buttons, under an etched line */
-    Etched(s, c.left, c.bottom - FOOT_H, c.right - c.left);
+    /* the buttons, under an etched line (ApexOS 2008: on Vista's pale strip) */
+    if (!ShSetup16) { GdiFillRect(s, MakeRect(c.left, c.bottom - FOOT_H, c.right - c.left, FOOT_H), RGB(240, 240, 240)); GdiFillRect(s, MakeRect(c.left, c.bottom - FOOT_H, c.right - c.left, 1), RGB(223, 223, 223)); }
+    else Etched(s, c.left, c.bottom - FOOT_H, c.right - c.left);
     BOOLEAN backOk = FirstBoot ? Page != PG_FB_WELCOME && Page != PG_FB_EXTRAS && !FinishAt
                    : (Page >= PG_KEY && Page <= PG_SUMMARY) || (Page == PG_DISK && DiskUtilityOnly) || Page == PG_REPAIR || Page >= PG_REGION;
     PCSTR next = NULL;
@@ -2675,9 +2843,11 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
     case PG_FAILED: next = "Close"; break;
     default: break;
     }
+    if (next && !ShSetup16 && !strcmp(next, "Next >")) next = "Next";
     if (Page != PG_DONE && Page != PG_FAILED && Page != PG_FB_THANKS) {
-        if (backOk && !Busy) ShDrawButton(s, BackRect(c), "< Back", FALSE, w->Pressed == E_BACK);
-        else ShDrawFlatButton(s, BackRect(c), "< Back", FALSE, FALSE, FALSE);
+        PCSTR bk = ShSetup16 ? "< Back" : "Back";
+        if (backOk && !Busy) ShDrawButton(s, BackRect(c), bk, FALSE, w->Pressed == E_BACK);
+        else ShDrawFlatButton(s, BackRect(c), bk, FALSE, FALSE, FALSE);
     }
     if (next) {
         RECT nr = NextRect(c);
@@ -2710,7 +2880,7 @@ static int HitTest(PSHWINDOW w, LONG x, LONG y, RECT c)
     }
     if ((Page >= PG_KEY && Page <= PG_SUMMARY) || Page == PG_REPAIR || Page >= PG_REGION) HIT(BackRect(c), E_BACK);
     if (Page == PG_DISK && DiskUtilityOnly) HIT(BackRect(c), E_BACK);
-    if (Page != PG_INSTALL && Page != PG_REPAIR && Page != PG_REPAIRING && !(Page == PG_DISK && DiskUtilityOnly))
+    if (Page != PG_INSTALL && Page != PG_REPAIR && Page != PG_REPAIRING && !(Page == PG_DISK && DiskUtilityOnly) && !(Page == PG_WELCOME && !ShSetup16))
         HIT(NextRect(c), E_NEXT);
     switch (Page) {
     case PG_WELCOME:
@@ -2948,7 +3118,7 @@ static VOID Next(VOID)
         if (Busy || NewOpen || !CheckTarget()) { ShDing(); ShInvalidateWindow(&SetupWindow); break; }
         Target = RowSel;
         TargetRow = Rows[RowSel];
-        GoTo(PG_FEATURES);
+        GoTo(ShSetup16 ? PG_FEATURES : PG_INSTALL);     /* ApexOS 2008: like Vista, installing starts straight after the disk */
         break;
     case PG_FEATURES: GoTo(IconsPage() ? PG_ICONS : PG_SUMMARY); break;   /* the account and theme: at First Boot */
     case PG_ICONS: GoTo(PG_SUMMARY); break;
@@ -3047,7 +3217,7 @@ static VOID Click(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
     else if (id == E_CANCEL) ShCloseWindow(w);             /* QueryClose asks what to do */
     else if (id == E_INSTALLNOW || id == E_REPAIR || id == E_TRY) {   /* an option button: Next does it (a double-click too) */
         WelcomeChoice = id - E_INSTALLNOW;
-        if (Dbl) Next();
+        if (Dbl || !ShSetup16) Next();             /* ApexOS 2008: a button and two links, each does it at once */
     }
     else if (id == E_KEY) Focus = E_KEY;
     else if (id == E_ACCEPT) Accepted = !Accepted;
@@ -3062,7 +3232,7 @@ static VOID Click(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
         Target = i;
         TargetRow = Rows[i];
         LoadOldComponents(Rows[i].Letter);
-        GoTo(PG_SUMMARY);
+        GoTo(ShSetup16 ? PG_SUMMARY : PG_INSTALL);
     } else if (id == E_CUSTOM) { Upgrade = FALSE; DiskUtilityOnly = FALSE; GoTo(PG_DISK); }
     else if (id >= E_ROW && id < E_ROW + MAX_ROWS) {
         RowSel = id - E_ROW;
@@ -3437,6 +3607,13 @@ VOID SetupBeginGuiPhase(VOID)
     ULONG n;
     if (NT_SUCCESS(IoReadWholeFile(GUISETUP_INI, (PVOID *)&d, &n))) {
         for (ULONG k = 0; k + 9 < n; k++) if (!_strnicmp(d + k, "Upgrade=1", 9)) Upgrade = TRUE;
+        for (ULONG k = 0; k + 11 < n; k++) if (!_strnicmp(d + k, "BasicLook=1", 11)) ToBasic = TRUE;
+        for (ULONG k = 0; k + 11 < n; k++) if (!_strnicmp(d + k, "ProductKey=", 11)) {     /* ApexOS 2008: given before the restart */
+            ULONG m = 0;
+            for (ULONG j = k + 11; j < n && d[j] != '\r' && d[j] != '\n' && m + 1 < sizeof(KeyRaw); j++) KeyRaw[m++] = d[j];
+            KeyRaw[m] = 0;
+            KeyEdition = ShCheckProductKey(KeyRaw);
+        }
         ExFreePool(d);
     }
     if (Upgrade) LoadOldComponents(L'C');
@@ -3474,6 +3651,13 @@ VOID SetupBeginGuiPhase(VOID)
     LONG ww = SetupWindow.Rect.right - SetupWindow.Rect.left, wh = SetupWindow.Rect.bottom - SetupWindow.Rect.top;
     RECT bb = GuiBoardRect(Apxw.Width, Apxw.Height);        /* over the billboard */
     SetupWindow.Rect = MakeRect(MAX(bb.left, (bb.left + bb.right - ww) / 2), MAX(0, (bb.top + bb.bottom - wh) / 2), ww, wh);
+    if (KeyEdition != ED_NONE && !ShSetup16) {       /* ApexOS 2008: Vista's second part - nothing to ask, the checklist goes on */
+        SetupWindow.Rect = MakeRect((Apxw.Width - ww) / 2, MAX(0, (Apxw.Height - wh) / 2), ww, wh);
+        GoTo(PG_INSTALL);
+        ShOpenWindow(&SetupWindow);
+        ShBringToFront(&SetupWindow);
+        return;
+    }
     ShSetupBackdrop = GuiBackdrop;
     GoTo(PG_GUIWELCOME);
     ShOpenWindow(&SetupWindow);
@@ -3530,15 +3714,18 @@ BOOLEAN SetupMigratedUser(PCHAR Name, ULONG Size)
 
 /* the first account (an administrator, with the first picture), the computer's name, and Apex97's documents in
    the new account's Documents folder */
-NTSTATUS SetupCreateFirstAccount(PCSTR Name, PCSTR Password, PCSTR Computer)
+NTSTATUS SetupCreateFirstAccount(PCSTR Name, PCSTR Password, PCSTR Computer) { return SetupCreateFirstAccountEx(Name, Password, Computer, 1, -1, 0); }
+/* ApexOS 2008: Vista's OOBE also picks the account's picture, the desktop background (a theme's picture, -1 the
+   theme's own) and the network location (0 Home, 1 Work, 2 Public); the theme is always ApexOS Basic */
+NTSTATUS SetupCreateFirstAccountEx(PCSTR Name, PCSTR Password, PCSTR Computer, int Pic, int Wall, int NetLoc)
 {
     ShEditSet(&UserEdit, Name, FALSE);
     ShEditSet(&PwEdit, Password, FALSE);
     ShEditSet(&PcEdit, Computer, FALSE);
-    Picture = 1;
+    Picture = Pic;
     ThemeSel = SH_DEFAULT_THEME;
-    WallSel = -1;
-    NetLocation = 0;
+    WallSel = Wall;
+    NetLocation = NetLoc;
     NTSTATUS st = SaveAccountFiles(L'C');
     if (NT_SUCCESS(st)) st = RewriteSetupIni();
     if (!NT_SUCCESS(st)) return st;
@@ -4213,6 +4400,14 @@ static VOID TextModeAt(int Screen)
 }
 
 VOID SetupStartTextMode(VOID) { TextModeAt(TM_WELCOME); }
+/* ApexOS 2008: Vista's Setup has no text screens - the disc starts straight in the wizard */
+VOID SetupStartWizard(VOID)
+{
+    FromText = FALSE;
+    OpenAtPage = -1;
+    ShOpenWindow(&SetupWindow);
+    ShBringToFront(&SetupWindow);
+}
 
 /* from the text screens to the wizard, at page P */
 static VOID OpenWizardAt(int P)

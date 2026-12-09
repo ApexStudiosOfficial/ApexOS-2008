@@ -554,6 +554,11 @@ extern SHWINDOW ChessWindow, PurbleWindow, InkBallWindow, HoldemWindow;   /* vis
 VOID  VistaGamesInitialize(VOID);
 extern SHWINDOW MovieMakerWindow, DvdMakerWindow;   /* moviemk.c */
 VOID  MovieMakerInitialize(VOID);
+extern BOOLEAN ShDreamScene;                     /* dreamscene.c (Ultimate) */
+BOOLEAN ShDreamSceneAvailable(VOID);
+VOID  ShDreamSceneTick(VOID);
+VOID  ShSetDreamScene(BOOLEAN On);
+VOID  ShInvalidateDesktop(VOID);
 VOID  ShReliabilityStart(VOID);
 VOID  ShReliabilityCleanExit(VOID);
 VOID  ShReliabilityInstall(PCSTR Program, BOOLEAN Removed);
@@ -756,12 +761,14 @@ extern SHWINDOW OobeWindow;
 VOID     OobeBegin(VOID);
 BOOLEAN  SetupMigratedUser(PCHAR Name, ULONG Size);
 NTSTATUS SetupCreateFirstAccount(PCSTR Name, PCSTR Password, PCSTR Computer);
+NTSTATUS SetupCreateFirstAccountEx(PCSTR Name, PCSTR Password, PCSTR Computer, int Pic, int Wall, int NetLoc);   /* ApexOS 2008 */
 VOID SetupBeginFirstBoot(VOID);              /* setup.c: the First Boot pages, in the Setup environment */
 VOID SetupBeginGuiPhase(VOID);                 /* Apex99: the Setup Wizard, after the text screens copied the files */
 BOOLEAN SetupGuiPending(VOID);                 /* ...when \SystemRoot\GUISETUP.INI says so */
 VOID ShFirstBootSelectUser(PCSTR Name);      /* shell.c: First Boot's new account, before Ultimate's extras go in */
 VOID ShFirstBootDone(BOOLEAN HasPassword);   /* shell.c: load what First Boot saved and go to the desktop */
-VOID SetupStartTextMode(VOID);      /* Apex99: Setup from the disc starts in its text screens (setup.c) */
+VOID SetupStartTextMode(VOID);
+VOID SetupStartWizard(VOID);        /* ApexOS 2008: Vista's Setup, no text screens */      /* Apex99: Setup from the disc starts in its text screens (setup.c) */
 PSURFACE SetupBuildBackground(LONG W, LONG H);
 PSURFACE SetupBuildToyBackground(LONG W, LONG H, PCSTR Tag);   /* ApexOS 2008: the GUI Setup's and the OOBE's */
 /* product keys (prodkey.c) */

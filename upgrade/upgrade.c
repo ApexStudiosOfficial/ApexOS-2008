@@ -68,14 +68,14 @@ static VOID IniValue(PCWSTR File, PCSTR Key, PCHAR Out, ULONG Size)
     ExFreePool(d);
 }
 
-static BOOLEAN Was2003;                     /* the ApexOS here is already ApexOS 2008 (not Apex99) */
+static BOOLEAN Was2003;                     /* the ApexOS here is already ApexOS 2008 (not 97, 99 or 2003) */
 static VOID Check(VOID)
 {
     Page = PG_WELCOME;
     PCHAR ed; ULONG edn;
     Was2003 = FALSE;
     if (NT_SUCCESS(IoReadWholeFile(L"C:\\ApexOS\\EDITION.INI", (PVOID *)&ed, &edn))) {
-        for (ULONG i = 0; i + 4 <= edn; i++) if (!memcmp(ed + i, "2003", 4)) { Was2003 = TRUE; break; }
+        for (ULONG i = 0; i + 4 <= edn; i++) if (!memcmp(ed + i, "2008", 4)) { Was2003 = TRUE; break; }   /* (ApexOS 2008: an older one - 97, 99 or 2003 - gets the Basic look) */
         ExFreePool(ed);
     }
     /* the running ApexOS: "ApexOS 0.28 (Milestone 28, x86-64)" */
@@ -511,7 +511,7 @@ static VOID Finish(VOID)
                               tf.Month, tf.Day, tf.Year, InstalledMilestone, DiscMilestone, (ULONG)APEX_BUILD_NUMBER);
         IoWriteWholeFile(L"C:\\ApexOS\\setup.ini", text, n);
     }
-    if (!Was2003) {                                        /* from Apex99: the 2003 look */
+    if (!Was2003) {                                        /* from 97, 99 or 2003: ApexOS Basic, the look every first upgrade starts in */
         To2003Look(L"C:\\ApexOS\\settings.ini");
         Each(L"C:\\Users", UserTo2003, NULL);
     }
@@ -588,7 +588,7 @@ static VOID SaveUser(PCWSTR Folder, PCWSTR Name, BOOLEAN Dir, PVOID Ctx)
     _snwprintf(b, ARRAYSIZE(b), L"%s\\FILES\\Users\\%s.ini", PointDir, Name);
     CopyTo(a, b);
 }
-/* ApexOS 2008 starts in the Kid's Toy look, in 32-bit colour: an upgraded Apex99 is changed to it, the same
+/* ApexOS 2008 starts in ApexOS Basic (Aero once the computer's found able, in Personalization), in 32-bit colour: an upgraded Apex99 is changed to it, the same
    as a new install (the rest of each settings.ini is kept) */
 static VOID To2003Look(PCWSTR Path)
 {
@@ -606,7 +606,7 @@ static VOID To2003Look(PCWSTR Path)
         if (p < end) p++;
         if (ln && line[ln - 1] == '\r') ln--;
         if (!_strnicmp(line, "Theme=", 6)) n += (ULONG)_snprintf(text + n, 32, "Theme=0\r\n");
-        else if (!_strnicmp(line, "ThemeName=", 10)) n += (ULONG)_snprintf(text + n, 64, "ThemeName=Blue\r\n");
+        else if (!_strnicmp(line, "ThemeName=", 10)) n += (ULONG)_snprintf(text + n, 64, "ThemeName=ApexOS Basic\r\n");
         else if (!_strnicmp(line, "Colors=", 7)) { n += (ULONG)_snprintf(text + n, 32, "Colors=32\r\n"); colors = TRUE; }
         else {
             if (!colors && ln == 9 && !_strnicmp(line, "[Display]", 9)) { memcpy(text + n, "[Display]\r\nColors=32\r\n", 22); n += 22; colors = TRUE; continue; }
