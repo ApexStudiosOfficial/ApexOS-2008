@@ -804,7 +804,7 @@ static VOID CollectImg(WDOC *D, WNODE *n)
         if (src && *src && D->ImageCount < 120) {
             CHAR url[HTTP_URL_MAX];
             HttpResolveUrl(D->Url, src, url, sizeof(url));
-            if (!strncmp(url, "http", 4)) {
+            if (!strncmp(url, "http", 4) || !_strnicmp(url, "apex://res/", 11)) {   /* (the start page's own pictures) */
                 WIMG *m = NULL;
                 for (WIMG *i = D->Images; i; i = i->Next) if (!strcmp(i->Url, url)) { m = i; break; }
                 if (!m) {

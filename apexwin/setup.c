@@ -754,6 +754,7 @@ static BOOLEAN SkipPath(PCWSTR Rel, BOOLEAN Dir)
         if (n < 4 || (_wcsicmp(name + n - 4, L".BMP") && _wcsicmp(name + n - 4, L".JPG"))) return FALSE;     /* the thumbnails stay */
         if (!_wcsicmp(name, L"AURORA.BMP")) return FALSE;               /* what the boot screen falls back to */
         if (!_wcsicmp(name, L"LOGON.JPG")) return FALSE;                /* the Welcome screen's */
+        if (!_wcsicmp(name, L"TSHOME.JPG")) return FALSE;               /* Thundershock's start page */
         if (!_wcsicmp(name, L"EDITION.JPG")) return FALSE;              /* the edition's own wallpaper */
         PCWSTR want = WantedWallpaper();
         if (want) {

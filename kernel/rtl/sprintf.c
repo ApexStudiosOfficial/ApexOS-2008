@@ -142,7 +142,7 @@ int _snwprintf(PWSTR buf, SIZE_T count, PCWSTR fmt, ...)
             while ((*f == '-' || *f == '0' || (*f >= '1' && *f <= '9') || *f == '.') && n + 2 < sizeof(nfmt))
                 nfmt[n++] = (char)*f++;
             if (!*f) break;
-            nfmt[n++] = *f == 's' ? 'S' : (char)*f;
+            nfmt[n++] = *f == 's' ? 'S' : *f == 'S' ? 's' : (char)*f;   /* %s: wide, %S: narrow (as Windows' wide printf) */
         }
     }
     nfmt[n] = 0;
