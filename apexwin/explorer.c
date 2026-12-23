@@ -1313,7 +1313,9 @@ static VOID PaintCmdBar(PSHWINDOW w, PSURFACE s, RECT c)
     }
     /* Go (when typing a place) or Refresh */
     RECT go = GoRect(c);
+    /* its own light face, always: the arrow's gap is cut in white, so it mustn't sit on bare glass */
     if (w->Hot == EL_GO) GdiRoundRect(s, go, 2, RGB(240, 247, 255), RGB(214, 232, 252));
+    else GdiRoundRect(s, go, 2, RGB(255, 255, 255), RGB(236, 242, 250));
     GdiRoundFrame(s, go, 2, basic ? RGB(140, 160, 190) : RGB(60, 70, 90));
     LONG gx = (go.left + go.right) / 2, gy = (go.top + go.bottom) / 2;
     if (Ex->AddrEditing) {
@@ -1321,7 +1323,7 @@ static VOID PaintCmdBar(PSHWINDOW w, PSURFACE s, RECT c)
         for (LONG k = 0; k < 5; k++) GdiFillRect(s, MakeRect(gx + 2 + k, gy - 4 + k, 1, 9 - 2 * k), RGB(30, 140, 50));
     } else {
         GdiRoundFrame(s, MakeRect(gx - 6, gy - 6, 12, 12), 6, RGB(40, 110, 60));
-        GdiFillRect(s, MakeRect(gx + 1, gy - 7, 5, 4), RGB(255, 255, 255));
+        GdiFillRect(s, MakeRect(gx + 1, gy - 7, 5, 4), w->Hot == EL_GO ? RGB(238, 246, 255) : RGB(253, 254, 255));
         for (LONG k = 0; k < 3; k++) GdiFillRect(s, MakeRect(gx + 2 + k, gy - 8 + k, 1, 5 - 2 * k), RGB(40, 110, 60));
     }
     /* the search box */
