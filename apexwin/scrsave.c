@@ -243,8 +243,8 @@ static VOID FrameLogo(SAVER *s, PSURFACE S)
     MovePoint(&s->Lx, &s->Lvx, A.left, A.right - bw);
     MovePoint(&s->Ly, &s->Lvy, A.top, A.bottom - bh);
     LONG x = s->Lx / 16, y = s->Ly / 16;
-    /* Apex99's own mark: the A with its trail of coloured diamonds (no glow, as in its day) */
-    PAPXIMAGE mark = Apxw.Logo ? Apxw.Logo : Apxw.LogoBlack ? Apxw.LogoBlack : Apxw.OrbBig;
+    /* ApexOS 2008: the glass orb (SYSTEM32\\ORBBIG.AIM), not ApexOS 2003's matte mark */
+    PAPXIMAGE mark = Apxw.OrbBig ? Apxw.OrbBig : Apxw.Logo ? Apxw.Logo : Apxw.LogoBlack;
     GdiDrawImageScaled(S, mark, MakeRect(x + (bw - size) / 2, y, size, size), 255);
     FontDraw(S, f, x + (bw - tw) / 2, y + size + (s->Preview ? 11 : 40), "ApexOS 2008", RGB(236, 248, 255));
     s->LOld = InflateRectR(MakeRect(x, y, bw, bh), size * 3 / 4 + 2);

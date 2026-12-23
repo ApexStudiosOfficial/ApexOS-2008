@@ -24,7 +24,8 @@
 VOID ShRefreshIconsForDepth(VOID);       /* shell.c */
 
 ULONG ShColorDepth = 32;                    /* settings.ini [Display] Colors= (16 when it isn't there; 32 before the settings are read) */
-ULONG ShDepthOverride = 16;                 /* the boot screen and Setup are always in 16 colours, whatever the desktop's
+ULONG ShDepthOverride = 0;                  /* ApexOS 2008: the boot screen is in 32-bit true colour (Apex99's was 16 colours; Classic Y2K's still is)
+                                               - otherwise as Apex99: 16 forces Setup's 16-colour look, whatever the desktop's
                                                depth (0: the desktop's own; Setup's end and the splash's end clear it) */
 
 static const UCHAR Bayer[4][4] = { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 } };
