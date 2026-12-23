@@ -88,6 +88,35 @@ static PSURFACE DecodeScaled(PVOID Data, ULONG size, LONG W, LONG H, BOOLEAN Cov
         if (cw < 1) cw = 1;
         if (chh < 1) chh = 1;
     }
+    if (cw >= W * 2 && chh >= H * 2) {
+        /* shrinking a lot (a photo to a thumbnail or a gadget): each pixel the average of the ones it covers, up to
+           8 x 8 of them - bilinear would skip most of the picture, and look jagged and blocky */
+        for (LONG y = 0; y < H; y++) {
+            LONG sy0 = oy + (LONG)((LONGLONG)y * chh / H), sy1 = oy + (LONG)((LONGLONG)(y + 1) * chh / H);
+            if (sy1 <= sy0) sy1 = sy0 + 1;
+            if (sy1 > sh) sy1 = sh;
+            LONG stepY = MAX(1, (sy1 - sy0) / 8);
+            PULONG out = s->Bits + y * s->Stride;
+            for (LONG x = 0; x < W; x++) {
+                LONG sx0 = ox + (LONG)((LONGLONG)x * cw / W), sx1 = ox + (LONG)((LONGLONG)(x + 1) * cw / W);
+                if (sx1 <= sx0) sx1 = sx0 + 1;
+                if (sx1 > sw) sx1 = sw;
+                LONG stepX = MAX(1, (sx1 - sx0) / 8);
+                ULONG sum[3] = { 0, 0, 0 }, n = 0;
+                for (LONG yy = sy0; yy < sy1; yy += stepY) {
+                    PUCHAR row = px + (bottomUp ? sh - 1 - yy : yy) * stride;
+                    for (LONG xx = sx0; xx < sx1; xx += stepX) {
+                        PUCHAR q = row + xx * bpp;
+                        sum[0] += q[0]; sum[1] += q[1]; sum[2] += q[2]; n++;
+                    }
+                }
+                if (!n) n = 1;
+                out[x] = 0xFF000000 | ((sum[2] / n) << 16) | ((sum[1] / n) << 8) | (sum[0] / n);
+            }
+        }
+        if (pic.Pixels) ApxFreeImage(&pic);
+        return s;
+    }
     for (LONG y = 0; y < H; y++) {
         LONG fy = (LONG)(((ULONGLONG)(y * 2 + 1) * chh * 128) / H) - 128 + oy * 256;
         if (fy < 0) fy = 0;

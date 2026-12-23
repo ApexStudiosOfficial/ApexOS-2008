@@ -515,7 +515,11 @@ VOID GdiAcrylic(PSURFACE S, PSURFACE Blur, RECT R, LONG Radius, ULONG Tint)
             ULONG cov = cornerRow ? RrCoverage(x, y, &R, Radius) : 255;
             if (!cov) continue;
             ULONG g = Blend(brow[MIN(x, Blur->Width - 1)], Tint, ta);
-            ULONG n = ((ULONG)x * 73856093u ^ (ULONG)y * 19349663u) >> 28;      /* 0..15: the grain */
+            /* 0..15: the grain - a well-mixed hash of the pixel, so it's fine and even (the old one's top bits only
+               changed every 58 pixels or so, which made big blocks of light and dark) */
+            ULONG n = (ULONG)x * 0x9E3779B1u ^ (ULONG)y * 0x85EBCA77u;
+            n ^= n >> 15; n *= 0x2C1B3C6Du; n ^= n >> 12; n *= 0x297A2D39u; n ^= n >> 15;
+            n >>= 28;
             LONG d = (LONG)n / 4 - 2;
             ULONG r = (ULONG)CLAMP((LONG)GetR(g) + d, 0, 255), gg = (ULONG)CLAMP((LONG)GetG(g) + d, 0, 255), b = (ULONG)CLAMP((LONG)GetB(g) + d, 0, 255);
             row[x] = Blend(row[x], RGB(r, gg, b), cov);
