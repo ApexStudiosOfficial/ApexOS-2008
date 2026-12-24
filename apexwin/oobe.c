@@ -26,7 +26,7 @@ static int Page, Focus, PicSel = 1, WallSel = 1, UpdSel, LocSel, ZoneSel;
 static SH_EDIT NameEdit, PwEdit, Pw2Edit, PcEdit;
 static BOOLEAN PcTouched;
 static CHAR Msg[160], Migrated[64];
-static BOOLEAN CaretOn = TRUE, Finishing;
+static BOOLEAN CaretOn = TRUE, Finishing, Upgrading;     /* Upgrading: only the pages an upgrade asks (OobeBeginUpgrade) */
 static ULONGLONG LastBlink, LastFrame, FinishAt;
 static PAPXIMAGE WallThumb[6];
 #define PICS 12
@@ -82,7 +82,7 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
     GdiFillRect(s, in, RGB(255, 255, 255));
     GdiFillRect(s, MakeRect(in.left, in.bottom - 50, in.right - in.left, 50), RGB(240, 240, 240));
     GdiFillRect(s, MakeRect(in.left, in.bottom - 50, in.right - in.left, 1), RGB(223, 223, 223));
-    if (Page > P_USER && !Finishing) {                    /* Vista's round back arrow */
+    if (Page > (Upgrading ? P_UPDATES : P_USER) && !Finishing) {                    /* Vista's round back arrow */
         RECT b = BackRect(c);
         BOOLEAN hot = w->Hot == O_BACK;
         GdiRoundRect(s, b, 14, hot ? RGB(120, 190, 250) : RGB(80, 150, 230), hot ? RGB(20, 100, 200) : RGB(16, 70, 160));
@@ -197,7 +197,7 @@ static int HitTest(PSHWINDOW w, LONG x, LONG y, RECT c)
     if (Finishing) return 0;
     RECT r;
     r = NextRect(c); if (PtInRect(&r, x, y)) return O_NEXT;
-    if (Page > P_USER) { r = BackRect(c); if (PtInRect(&r, x, y)) return O_BACK; }
+    if (Page > (Upgrading ? P_UPDATES : P_USER)) { r = BackRect(c); if (PtInRect(&r, x, y)) return O_BACK; }
     switch (Page) {
     case P_USER:
         for (int i = 0; i < 3; i++) { r = Field(c, i); if (PtInRect(&r, x, y)) return O_NAME + i; }
@@ -243,6 +243,16 @@ static BOOLEAN AccountOk(VOID)
 
 static VOID Finish(VOID)
 {
+    if (Upgrading) {                                  /* an upgrade: the accounts are there already */
+        DtSetZone(ZoneSel);
+        XpSetAutoUpdates(UpdSel < 2);
+        UpFinishDone();
+        ShSetFullScreen(&OobeWindow, FALSE);
+        ShCloseWindow(&OobeWindow);
+        DbgPrint("OOBE: the upgrade's questions answered (updates %d, location %d)\n", UpdSel, LocSel);
+        ShFirstBootDone(TRUE);
+        return;
+    }
     CHAR pc[24];
     if (PcEdit.Len) strncpy(pc, PcEdit.Text, sizeof(pc) - 1), pc[sizeof(pc) - 1] = 0; else ComputerName(pc, sizeof(pc));
     DtSetZone(ZoneSel);
@@ -281,7 +291,7 @@ static VOID Next(VOID)
     }
 }
 
-static VOID Back_(VOID) { if (Page > P_USER && !Finishing) GoTo(Page - 1); }
+static VOID Back_(VOID) { if (Page > (Upgrading ? P_UPDATES : P_USER) && !Finishing) GoTo(Page - 1); }
 
 static VOID Click(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
 {
@@ -334,6 +344,15 @@ static VOID Tick(PSHWINDOW w)
 }
 
 static BOOLEAN QueryClose(PSHWINDOW w) { UNREFERENCED_PARAMETER(w); return FALSE; }   /* it closes itself */
+
+VOID OobeBeginUpgrade(VOID)
+{
+    OobeBegin();
+    Upgrading = TRUE;
+    Page = P_UPDATES;
+    DbgPrint("OOBE: Set Up ApexOS, for the upgrade\n");
+    ShInvalidateWindow(&OobeWindow);
+}
 
 VOID OobeBegin(VOID)
 {
