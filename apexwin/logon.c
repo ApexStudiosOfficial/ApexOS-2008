@@ -200,7 +200,7 @@ static VOID Background(PSURFACE s)
     GdiGradientRect(s, strip, ARGB(70, 120, 200, 255), ARGB(110, 0, 12, 30));
     GdiFillRect(s, MakeRect(0, strip.top, SW, 1), ARGB(110, 200, 240, 255));
     PCSTR brand = ShEditionName();
-    GdiDrawImageScaled(s, Apxw.Logo ? Apxw.Logo : Apxw.Orb, MakeRect(24, strip.top + 16, 32, 32), 255);
+    GdiDrawImageScaled(s, Apxw.OrbBig ? Apxw.OrbBig : Apxw.Orb, MakeRect(20, strip.top + 12, 40, 40), 255);   /* the ApexOS orb, as the Start button's */
     FontDrawGlow(s, Apxw.FontDisplay, 66, strip.top + 41, brand, RGB(235, 248, 255), ARGB(90, 0, 30, 60));
     CHAR t[16], d[48];
     ClockText(t, sizeof(t), d, sizeof(d));

@@ -72,6 +72,12 @@ VOID SceneAeroSphere(PSURFACE s, LONG cx, LONG cy, LONG r, PAPXIMAGE Mark, ULONG
 {
     if (!Alpha) return;
     GdiSoftGlow(s, cx, cy, r * 2 + (LONG)Pulse * r / 512, ARGB((40 + Pulse / 4) * Alpha / 255, 60, 190, 255));
+    if (Apxw.OrbBig) {      /* the ApexOS orb itself (the Start button's, large), not the plain mark in a sphere */
+        LONG d = r * 2 + r / 4;
+        GdiDrawImageScaled(s, Apxw.OrbBig, MakeRect(cx - d / 2, cy - d / 2, d, d), Alpha);
+        (void)Mark;
+        return;
+    }
     Circle(s, cx, cy + 3, r + 2, ARGB(60 * Alpha / 255, 0, 0, 0), ARGB(10, 0, 0, 0));
     Circle(s, cx, cy, r, ARGB(170 * Alpha / 255, 30, 120, 180), ARGB(220 * Alpha / 255, 4, 26, 56));
     GdiSoftGlow(s, cx, cy + r / 2, r * 3 / 4, ARGB(90 * Alpha / 255, 40, 230, 210));     /* light caught in the bottom */
