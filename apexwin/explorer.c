@@ -1248,21 +1248,48 @@ static RECT CtxRect(RECT c, int i)
     return i < n ? MakeRect(x, v.top, FontMeasure(Apxw.FontUi, names[i]) + 18, v.bottom - v.top) : MakeRect(0, 0, 0, 0);
 }
 
-/* a round, glossy Back or Forward orb */
+/* a stroke W pixels wide (a little square brush walked along the line, in sixteenths) */
+static VOID Stroke(PSURFACE s, LONG x0, LONG y0, LONG x1, LONG y1, LONG W, ULONG Color)
+{
+    LONG dx = (x1 - x0) * 16, dy = (y1 - y0) * 16;
+    LONG n = MAX(MAX(dx, -dx), MAX(dy, -dy)) / 16;
+    if (n < 1) n = 1;
+    for (LONG k = 0; k <= n; k++) {
+        LONG x = x0 * 16 + dx * k / n, y = y0 * 16 + dy * k / n;
+        GdiFillRect(s, MakeRect((x + 8) / 16 - W / 2, (y + 8) / 16 - W / 2, W, W), Color);
+    }
+}
+
+/* a round, glossy Back or Forward orb, as Vista's: blue when it can go, grey when it can't */
 static VOID NavOrb(PSURFACE s, RECT r, BOOLEAN Right, BOOLEAN En, BOOLEAN Hot)
 {
-    ULONG top = En ? (Hot ? RGB(120, 190, 255) : RGB(70, 150, 235)) : RGB(170, 180, 192);
-    ULONG bot = En ? (Hot ? RGB(30, 100, 200) : RGB(20, 80, 170)) : RGB(130, 140, 152);
-    LONG d = r.right - r.left;
+    ULONG top = En ? (Hot ? RGB(110, 185, 255) : RGB(64, 142, 228)) : RGB(214, 220, 228);
+    ULONG bot = En ? (Hot ? RGB(24, 92, 196) : RGB(18, 70, 160)) : RGB(160, 168, 180);
+    LONG d = r.right - r.left, h = d * 9 / 20;
+    GdiRoundRect(s, MakeRect(r.left - 1, r.top - 1, d + 2, d + 2), (d + 2) / 2, ARGB(60, 0, 0, 0), ARGB(30, 0, 0, 0));   /* a soft rim */
     GdiRoundRect(s, r, d / 2, top, bot);
-    GdiRoundRect(s, MakeRect(r.left + 3, r.top + 2, d - 6, d / 2 - 1), d / 3, ARGB(110, 255, 255, 255), ARGB(20, 255, 255, 255));
-    GdiRoundFrame(s, r, d / 2, ARGB(200, 20, 40, 80));
-    LONG cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
-    for (LONG i = 0; i < 6; i++) {                     /* the arrow: a head and a shaft */
-        LONG x = Right ? cx + 1 - i : cx - 1 + i;
-        GdiFillRect(s, MakeRect(Right ? x : x - 0, cy - i, 1, 2 * i + 1), RGB(255, 255, 255));
+    GdiRoundRect(s, MakeRect(r.left + d / 6, r.top + 2, d - d / 3, h), h / 2, ARGB(150, 255, 255, 255), ARGB(25, 255, 255, 255));  /* the shine */
+    GdiRoundFrame(s, r, d / 2, En ? RGB(20, 52, 110) : RGB(130, 138, 150));
+    LONG cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, a = d / 4, hd = d / 6 + 1;
+    ULONG ink = En ? RGB(255, 255, 255) : RGB(245, 247, 250);
+    LONG tip = Right ? cx + a : cx - a, tail = Right ? cx - a : cx + a, back = Right ? tip - hd : tip + hd;
+    Stroke(s, tail, cy, tip, cy, 3, ink);                       /* the shaft */
+    Stroke(s, tip, cy, back, cy - hd, 3, ink);                  /* the head */
+    Stroke(s, tip, cy, back, cy + hd, 3, ink);
+}
+
+/* Refresh: a circle of arrow, as Vista's */
+static VOID RefreshGlyph(PSURFACE s, LONG cx, LONG cy, ULONG Ink)
+{
+    LONG r = 6, px = 0, py = 0;
+    for (LONG a = 170; a <= 980; a += 30) {                     /* most of a turn, clockwise, open at the top right */
+        LONG x = cx + GdiSin(a) * r / 4096, y = cy - GdiCos(a) * r / 4096;
+        if (a > 170) Stroke(s, px, py, x, y, 2, Ink);
+        px = x; py = y;
     }
-    GdiFillRect(s, Right ? MakeRect(cx - 6, cy - 2, 7, 5) : MakeRect(cx, cy - 2, 7, 5), RGB(255, 255, 255));
+    /* the arrowhead at the top, pointing on round (to the right) */
+    LONG ex = px, ey = cy - r;
+    for (LONG k = 0; k < 5; k++) GdiFillRect(s, MakeRect(ex + k, ey - 4 + k, 1, 9 - 2 * k), Ink);
 }
 
 static VOID CmdButton2(PSURFACE s, RECT r, PCSTR Text, BOOLEAN Hot, BOOLEAN Down, BOOLEAN Arrow)
@@ -1282,8 +1309,10 @@ static VOID PaintCmdBar(PSHWINDOW w, PSURFACE s, RECT c)
     BOOLEAN basic = ShThemes[ShSettings.Theme].Basic || ShStyle != STYLE_AERO;
     /* the navigation bar: glass-dark with Aero, a light band with Basic */
     RECT nb = AddrBarRect(c);
-    if (basic) GdiGradientRect(s, nb, RGB(236, 242, 250), RGB(210, 222, 238));
-    else GdiGradientRect(s, nb, ShMix(ShColors.GlassActive | 0xFF000000, RGB(255, 255, 255), 40), ShMix(ShColors.GlassActive | 0xFF000000, RGB(0, 0, 0), 40));
+    GdiGradientRect(s, nb, RGB(255, 255, 255), RGB(238, 243, 250));          /* a white band, Aero or Basic */
+    GdiFillRect(s, MakeRect(nb.left, nb.bottom - 1, nb.right - nb.left, 1), RGB(200, 212, 228));
+    BOOLEAN wasBasic = basic;
+    basic = TRUE;                                                            /* (so its boxes are framed for a light band) */
     NavOrb(s, BackOrbRect(c), FALSE, Ex->HistoryCount > 0, w->Hot == EL_BACK);
     NavOrb(s, FwdOrbRect(c), TRUE, Ex->FwdCount > 0, w->Hot == EL_FWD);
     /* the breadcrumb */
@@ -1321,11 +1350,7 @@ static VOID PaintCmdBar(PSHWINDOW w, PSURFACE s, RECT c)
     if (Ex->AddrEditing) {
         GdiFillRect(s, MakeRect(gx - 6, gy - 1, 9, 3), RGB(30, 140, 50));
         for (LONG k = 0; k < 5; k++) GdiFillRect(s, MakeRect(gx + 2 + k, gy - 4 + k, 1, 9 - 2 * k), RGB(30, 140, 50));
-    } else {
-        GdiRoundFrame(s, MakeRect(gx - 6, gy - 6, 12, 12), 6, RGB(40, 110, 60));
-        GdiFillRect(s, MakeRect(gx + 1, gy - 7, 5, 4), w->Hot == EL_GO ? RGB(238, 246, 255) : RGB(253, 254, 255));
-        for (LONG k = 0; k < 3; k++) GdiFillRect(s, MakeRect(gx + 2 + k, gy - 8 + k, 1, 5 - 2 * k), RGB(40, 110, 60));
-    }
+    } else RefreshGlyph(s, gx, gy, RGB(40, 120, 60));
     /* the search box */
     RECT sb = SearchBoxRect(c);
     GdiFillRect(s, sb, RGB(255, 255, 255));
@@ -1336,6 +1361,7 @@ static VOID PaintCmdBar(PSHWINDOW w, PSURFACE s, RECT c)
     GdiRoundFrame(s, MakeRect(mx, my, 10, 10), 5, RGB(70, 90, 130));
     for (LONG k = 0; k < 4; k++) GdiFillRect(s, MakeRect(mx + 8 + k, my + 8 + k, 2, 2), RGB(70, 90, 130));
     /* the command bar */
+    basic = wasBasic;
     RECT cb = CmdBarRect(c);
     if (basic) GdiGradientRect(s, cb, RGB(246, 249, 253), RGB(222, 232, 246));
     else GdiGradientRect(s, cb, RGB(70, 100, 140), RGB(36, 56, 86));
