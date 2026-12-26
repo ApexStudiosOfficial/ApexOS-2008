@@ -152,7 +152,7 @@ static const char StartPage[] =                /* ApexOS 2008: the start page - 
     "</div>"
     "<div class=cols><div class=main>"
     "<div class=glass><div class=gh>Welcome home</div><div class=gb>"
-    "Apex Thundershock 7 is ready. Type an address in the Address bar, search the Web above, or start with one of these sites.</div></div>"
+    "Apex Thundershock 3 is ready. Type an address in the Address bar, search the Web above, or start with one of these sites.</div></div>"
     "<div class=glass><div class='gh blue'>Today's picks</div><div class=gb>"
     "<div class=pick><div><a href='http://frogfind.com/'><b>FrogFind</b></a><br>The search engine that makes the Web simple again.</div>"
     "<div><a href='http://68k.news/'><b>68k.news</b></a><br>Today's headlines, made for vintage computers.</div></div>"
@@ -162,7 +162,7 @@ static const char StartPage[] =                /* ApexOS 2008: the start page - 
     "<div><a href='http://info.cern.ch/hypertext/WWW/TheProject.html'><b>The First Web Site</b></a><br>Where it all began.</div></div>"
     "</div></div>"
     "</div><div class=side>"
-    "<div class=tip><b>New in Thundershock 7: tabs.</b><br>Ctrl+T opens a new one, Ctrl+Tab moves between them and Ctrl+W closes one.</div><br>"
+    "<div class=tip><b>New in Thundershock 3: tabs.</b><br>Ctrl+T opens a new one, Ctrl+Tab moves between them and Ctrl+W closes one.</div><br>"
     "<div class=glass><div class='gh blue'>Tips</div><div class=gb>"
     "Press <b>F5</b> to refresh a page.<br>Press <b>Alt+Left</b> to go back.<br>Press <b>Ctrl+L</b> to type an address.<br>"
     "Secure sites (https) work when they offer TLS 1.2.</div></div>"
@@ -2200,13 +2200,7 @@ static VOID MenuCommand(PSHWINDOW w, int Cmd)
     case CMD_HOME: Navigate(HOME_URL, NULL, 0); ShInvalidateWindow(w); return;
     case CMD_LIVEBAR: LiveHidden = !LiveHidden; LiveSave(); DoLayout(TRUE); ShInvalidateWindow(w); return;
     case CMD_OPTIONS: ShOpenWindow(&BrowserOptionsWindow); return;
-    case CMD_ABOUT: {
-        static PCSTR const ok[] = { "OK" };
-        ShMessageBox(w, "About " APP_NAME, APP_NAME "\nThe web browser of ApexOS 2008 (Apex Browser until Milestone 30)\n\n"
-                     "Tabs, CSS flex and grid, calc(), gradients and shadows, JavaScript, and secure sites over TLS 1.2.",
-                     MB_ICON_INFO, ok, 1, 0, 0, NULL, NULL);
-        return;
-    }
+    case CMD_ABOUT: TsShowAbout(w, 3); return;      /* this version's About box, dressed for its year */
     }
     if (Cmd >= CMD_ENGINE + 10 && Cmd < CMD_ENGINE + 10 + (int)ARRAYSIZE(Engines)) {      /* Favorites: the site's front page */
         CHAR u[HTTP_URL_MAX];

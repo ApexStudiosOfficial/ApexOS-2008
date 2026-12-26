@@ -261,7 +261,7 @@ static const struct { PCSTR Title; PAPXIMAGE *Icon; PCSTR Text; } Topics[] = {
       "Play music and videos with Media Player, look at your pictures in the picture viewer, and play Solitaire, FreeCell, "
       "Minesweeper, Mahjong, War and 3D Pinball from All Programs > Games." },
     { "Networking and the Web", &ShIcons.Network,
-      "Apex Thundershock 7 takes you to the Web, with tabs. The Network and Sharing Center shows how this computer reaches the "
+      "Apex Thundershock 3 takes you to the Web, with tabs. The Network and Sharing Center shows how this computer reaches the "
       "Internet, and fixes the connection when it doesn't (Diagnose and repair)." },
     { "Working remotely", &ShIcons.Rdp,
       "Remote Desktop lets you use another computer from this one. Ask the other computer's owner to allow it first." },
